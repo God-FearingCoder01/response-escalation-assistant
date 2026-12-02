@@ -294,6 +294,7 @@ export function useTemplates({ apiStatus, activeScreen, currentAgent, favoriteId
     // Resolve conditional mappings (e.g. {animal?} -> {:game})
     const { resolvedValues, silencedTargetKeys } = resolveConditionalMappings(placeholders, parsedConfig, values);
 
+    let hadBlankSpaceDefault = false;
     const allKeys = new Set([...Object.keys(autoMap), ...Object.keys(customConfigAutoMap), ...Object.keys(resolvedValues)]);
     for (const key of allKeys) {
       let rawVal = resolvedValues[key] ?? customConfigAutoMap[key] ?? autoMap[key] ?? "";
@@ -317,7 +318,16 @@ export function useTemplates({ apiStatus, activeScreen, currentAgent, favoriteId
 
       const isSilencedKey = cfg?.is_silent || (silencedTargetKeys && (silencedTargetKeys.has(key) || silencedTargetKeys.has(`:${key}`)));
 
-      if (isSilencedKey) {
+      // A Custom Default Value that is just a single space means "may be left empty": when the agent
+      // supplied nothing, the space is dropped from the message instead of being inserted.
+      const isBlankSpaceDefault =
+        tpl?.category_type !== "tech_escalation" &&
+        cfg?.auto_fill_type === "custom" &&
+        cfg?.custom_default === " " &&
+        String(rawVal ?? "").trim() === "";
+
+      if (isSilencedKey || isBlankSpaceDefault) {
+        if (isBlankSpaceDefault) hadBlankSpaceDefault = true;
         out = out.split(`{${key}}`).join("");
       } else {
         out = out.split(`{${key}}`).join(formattedVal);
@@ -326,6 +336,10 @@ export function useTemplates({ apiStatus, activeScreen, currentAgent, favoriteId
 
     // Collapse any double spaces created by empty string / silenced placeholder replacements
     out = out.replace(/ {2,}/g, " ");
+    if (hadBlankSpaceDefault) {
+      // Also tidy the gap an omitted optional parameter leaves before punctuation or at the ends
+      out = out.replace(/ +([,.;:!?])/g, "$1").replace(/[ \t]+\n/g, "\n").trim();
+    }
 
     // Tech Escalation rule: Always ends with #{agent_name}
     if (activeScreen === "tech_escalation") {

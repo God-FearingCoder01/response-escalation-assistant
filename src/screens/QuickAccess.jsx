@@ -5,6 +5,7 @@ import { parseNotesFile } from "../hooks/usePrivateNotes";
 import SentenceSnippetSelector from "../components/SentenceSnippetSelector";
 import { sortTemplatesBySearchRelevance } from "../utils/searchUtils";
 import Icon from "../components/Icon";
+import ParameterMiniForm, { computeParameterModel } from "../components/ParameterMiniForm";
 import EmojiText from "../components/EmojiText";
 
 export default function QuickAccess({
@@ -43,6 +44,15 @@ export default function QuickAccess({
   const [selectedNoteCategory, setSelectedNoteCategory] = useState("All");
   const [creatingNote, setCreatingNote] = useState(false);
   const [showHiddenFields, setShowHiddenFields] = useState(false);
+  // Mini-form (blurred background) for Customer Reply templates that have response parameters
+  const [paramForm, setParamForm] = useState(null); // { templateId, showHidden } | null
+  // Only Customer Reply templates use the mini-form: never Tech Escalation templates or personal notes
+  const usesMiniForm = (t) =>
+    Boolean(t) &&
+    t.category_type !== "tech_escalation" &&
+    !t.is_private_note &&
+    !t.agent_initials &&
+    quickTab !== "private_notes";
   const [noteSearchQuery, setNoteSearchQuery] = useState("");
   const [expandedPreviewId, setExpandedPreviewId] = useState(null);
 
@@ -1110,6 +1120,11 @@ export default function QuickAccess({
                       key={t.id}
                       onClick={() => {
                         setSelectedQuickId(t.id);
+                        if (usesMiniForm(t) && t.body && /\{[^}]+\}/.test(t.body)) {
+                          setValues({});
+                          setParamForm({ templateId: t.id, showHidden: false });
+                          return;
+                        }
                         const msgToCopy = generateMessage ? generateMessage({}, t) : (t.body || "");
                         if (msgToCopy && copyText) {
                           copyText(msgToCopy, "Quick message copied to clipboard! 📋", t.id);
@@ -1173,6 +1188,11 @@ export default function QuickAccess({
                       handleToggleNoteSelection(t.id);
                     } else {
                       setSelectedQuickId(t.id);
+                      if (usesMiniForm(t) && t.body && /\{[^}]+\}/.test(t.body)) {
+                        setValues({});
+                        setParamForm({ templateId: t.id, showHidden: false });
+                        return;
+                      }
                       const msgToCopy = generateMessage ? generateMessage({}, t) : (t.body || "");
                       if (msgToCopy && copyText) {
                         copyText(msgToCopy, "Quick message copied to clipboard! 📋", t.id);
@@ -1386,6 +1406,37 @@ export default function QuickAccess({
                   ? JSON.parse(activeTemplate.placeholder_config)
                   : activeTemplate.placeholder_config;
               } catch (e) {}
+            }
+            if (usesMiniForm(activeTemplate)) {
+              if (phList.length === 0) return null;
+              const model = computeParameterModel({ template: activeTemplate, placeholderList: phList, values, currentAgent });
+              if (model.shownFields.length === 0 && model.hiddenFields.length === 0) return null;
+              return (
+                <div className="pt-3 border-t flex flex-wrap items-center gap-2" style={{ borderColor: "var(--field-border)" }}>
+                  <h3 className="text-xs font-semibold uppercase tracking-wider mr-auto" style={{ color: "var(--text-muted)" }}>
+                    Response Parameters:
+                  </h3>
+                  {model.shownFields.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setParamForm({ templateId: activeTemplate.id, showHidden: false })}
+                      className="text-xs font-semibold text-[#4cd34c] bg-[#4cd34c]/10 border border-[#4cd34c]/30 px-3 py-1 rounded-full hover:bg-[#4cd34c]/20 transition flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Icon src="/edit.png" fallback="✏️" className="h-3.5 w-3.5" />
+                      <span>Edit parameters</span>
+                    </button>
+                  )}
+                  {model.hiddenFields.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setParamForm({ templateId: activeTemplate.id, showHidden: true })}
+                      className="text-xs font-semibold text-[#4cd34c] bg-[#4cd34c]/10 border border-[#4cd34c]/30 px-3 py-1 rounded-full hover:bg-[#4cd34c]/20 transition flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <span>{`🙈 ${model.hiddenFields.length} Field${model.hiddenFields.length > 1 ? "s" : ""} Hidden by Config`}</span>
+                    </button>
+                  )}
+                </div>
+              );
             }
             const { resolvedValues, mappedTargetKeys, dynamicOptionsMap, silencedTargetKeys } = resolveConditionalMappings(phList, parsedCfgMap, values);
             const isAgentPh = (ph) => {
@@ -1863,6 +1914,22 @@ export default function QuickAccess({
           </button>
         </div>
       </div>
+
+      {paramForm && activeTemplate && String(activeTemplate.id) === String(paramForm.templateId) && usesMiniForm(activeTemplate) && (
+        <ParameterMiniForm
+          key={`${activeTemplate.id}-${paramForm.showHidden}`}
+          template={activeTemplate}
+          placeholderList={phList}
+          values={values}
+          setValues={setValues}
+          currentAgent={currentAgent}
+          generateMessage={generateMessage}
+          copyText={copyText}
+          copyToast="Quick message copied to clipboard! 📋"
+          initialShowHidden={paramForm.showHidden}
+          onClose={() => setParamForm(null)}
+        />
+      )}
     </section>
   );
 }
