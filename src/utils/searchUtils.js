@@ -44,3 +44,19 @@ export function sortTemplatesBySearchRelevance(templates, searchQuery) {
 
   return [...templates].sort((a, b) => getRankScore(a) - getRankScore(b));
 }
+
+/**
+ * Puts the most recently used templates first. `recentIds` is ordered newest -> oldest.
+ * Templates that were never used (or fell off the recent list) keep their original order after them.
+ */
+export function sortTemplatesByLastUsed(templates, recentIds) {
+  if (!Array.isArray(templates) || templates.length === 0) return [];
+  if (!Array.isArray(recentIds) || recentIds.length === 0) return templates;
+  const rank = new Map();
+  recentIds.forEach((id, index) => {
+    const key = String(id);
+    if (!rank.has(key)) rank.set(key, index);
+  });
+  const none = recentIds.length;
+  return [...templates].sort((a, b) => (rank.get(String(a.id)) ?? none) - (rank.get(String(b.id)) ?? none));
+}

@@ -3,7 +3,7 @@ import { getDateAutoValues, resolveConditionalMappings, formatDateTimeString, sa
 import { processExtractableFields } from "../services/extractableFieldService";
 import { parseNotesFile } from "../hooks/usePrivateNotes";
 import SentenceSnippetSelector from "../components/SentenceSnippetSelector";
-import { sortTemplatesBySearchRelevance } from "../utils/searchUtils";
+import { sortTemplatesBySearchRelevance, sortTemplatesByLastUsed } from "../utils/searchUtils";
 import Icon from "../components/Icon";
 import ParameterMiniForm, { computeParameterModel } from "../components/ParameterMiniForm";
 import EmojiText from "../components/EmojiText";
@@ -344,6 +344,9 @@ export default function QuickAccess({
     }
   };
 
+  // Newest -> oldest ids of used templates (drives "last used" ordering)
+  const recentIdOrder = useMemo(() => (recentlyUsedTemplates || []).map((t) => t.id), [recentlyUsedTemplates]);
+
   const currentTabTemplates =
     quickTab === "favorites"
       ? favList
@@ -369,10 +372,11 @@ export default function QuickAccess({
         (t.category_type && t.category_type.toLowerCase().includes(q))
       );
     });
-    return quickTab === "favorites"
-      ? matched
-      : sortTemplatesBySearchRelevance(matched, noteSearchQuery);
-  }, [currentTabTemplates, quickTab, selectedNoteCategory, noteSearchQuery]);
+    // Favorites, Most Used and Recents keep their own order; Private Notes go most recently used first
+    if (quickTab === "favorites") return matched;
+    const ordered = quickTab === "private_notes" ? sortTemplatesByLastUsed(matched, recentIdOrder) : matched;
+    return sortTemplatesBySearchRelevance(ordered, noteSearchQuery);
+  }, [currentTabTemplates, quickTab, selectedNoteCategory, noteSearchQuery, recentIdOrder]);
 
   const allSameCategory = useMemo(() => {
     if (!filteredTabTemplates || filteredTabTemplates.length === 0) return false;
@@ -402,8 +406,24 @@ export default function QuickAccess({
     setShowCreateNote(true);
   };
 
+  // Bring the edit form into view (and focus its first field) whenever the agent starts editing a note
+  const noteFormRef = useRef(null);
+  const [editScrollTick, setEditScrollTick] = useState(0);
+  useEffect(() => {
+    if (!editingNote) return;
+    const timer = setTimeout(() => {
+      const form = noteFormRef.current;
+      if (!form) return;
+      form.scrollIntoView({ behavior: "smooth", block: "start" });
+      const firstField = form.querySelector("input, textarea");
+      if (firstField && typeof firstField.focus === "function") firstField.focus({ preventScroll: true });
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [editingNote, editScrollTick]);
+
   const handleStartEditNote = (note) => {
     setEditingNote(note);
+    setEditScrollTick((n) => n + 1);
     setNewNoteName(note.name || "");
     setNewNoteBody(note.body || "");
     setNewNoteType(note.category_type || "customer_reply");
@@ -738,7 +758,7 @@ export default function QuickAccess({
 
         {/* Create / Edit Private Note Form */}
         {showCreateNote && (
-          <form onSubmit={handleSavePrivateNote} className="p-4 rounded-2xl border bg-[var(--field-bg)] space-y-3 shadow-md" style={{ borderColor: "#4cd34c" }}>
+          <form ref={noteFormRef} onSubmit={handleSavePrivateNote} className="scroll-mt-4 p-4 rounded-2xl border bg-[var(--field-bg)] space-y-3 shadow-md" style={{ borderColor: "#4cd34c" }}>
             <div className="font-bold text-xs text-[#4cd34c] flex items-center justify-between">
               <span className="flex items-center gap-1.5">
                 {editingNote ? (<><Icon src="/edit.png" fallback="✏️" className="h-4 w-4" /> Edit Private Agent Template</>) : (
@@ -1115,7 +1135,7 @@ export default function QuickAccess({
                   <label className="text-[11px] font-semibold uppercase tracking-wider block" style={{ color: "var(--text-muted)" }}>
                     All Templates Library (Click <Icon src="/favorites.png" fallback="⭐" className="h-3.5 w-3.5" /> to add to Favorites):
                   </label>
-                  {allTemplates.map((t) => (
+                  {sortTemplatesByLastUsed(allTemplates, recentIdOrder).map((t) => (
                     <div
                       key={t.id}
                       onClick={() => {

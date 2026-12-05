@@ -14,7 +14,7 @@ import {
   sanitizeAccountNumber,
 } from "../services/api";
 import { resolveGlobalVariablesInText } from "../services/globalVariableService";
-import { sortTemplatesBySearchRelevance } from "../utils/searchUtils";
+import { sortTemplatesBySearchRelevance, sortTemplatesByLastUsed } from "../utils/searchUtils";
 
 
 export function useTemplates({ apiStatus, activeScreen, currentAgent, favoriteIds, usageCounts, recentlyUsed, showToast, privateNotes = [], globalVariables = [] }) {
@@ -150,8 +150,10 @@ export function useTemplates({ apiStatus, activeScreen, currentAgent, favoriteId
         t.body.toLowerCase().includes(searchQuery.toLowerCase());
       return matchCat && matchSub && matchSearch;
     });
-    return sortTemplatesBySearchRelevance(matched, searchQuery);
-  }, [customerTemplates, selectedCategory, selectedSubcategory, searchQuery]);
+    // Most recently used first; while searching, match relevance leads and last-used breaks ties
+    const recentIds = (recentlyUsed || []).map((item) => item?.templateId);
+    return sortTemplatesBySearchRelevance(sortTemplatesByLastUsed(matched, recentIds), searchQuery);
+  }, [customerTemplates, selectedCategory, selectedSubcategory, searchQuery, recentlyUsed]);
 
   // Favorites templates list (system templates + starred private notes)
   const favoriteTemplates = useMemo(() => {
