@@ -88,7 +88,7 @@ def test_blank_provider_order_falls_back_to_default(providers, monkeypatch):
     monkeypatch.setenv("GEMINI_MODEL", "")
     res = ask()
     assert res.status_code == 200 and res.json()["provider"] == "Gemini"
-    assert providers["gemini"].calls[0]["model"] == ai_service.DEFAULT_MODELS["gemini"]
+    assert providers["gemini"].calls[0]["model"] == ai_service.DEFAULT_MODELS["gemini"].split(",")[0].strip()
 
 
 def test_kill_switch(providers, monkeypatch):
