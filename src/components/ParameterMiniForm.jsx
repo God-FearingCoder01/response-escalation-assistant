@@ -457,7 +457,7 @@ export default function ParameterMiniForm({
         <div>
           <label className="text-[10px] uppercase font-bold block mb-1" style={{ color: "var(--text-muted)" }}>Preview</label>
           <div
-            className="rounded-xl border p-3 text-sm whitespace-pre-wrap break-words max-h-40 overflow-y-auto"
+            className="select-none rounded-xl border p-3 text-sm whitespace-pre-wrap break-words max-h-40 overflow-y-auto"
             style={{ borderColor: "var(--field-border)", backgroundColor: "var(--field-bg)" }}
           >
             {previewMsg}

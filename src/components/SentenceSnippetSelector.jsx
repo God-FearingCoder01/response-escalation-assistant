@@ -214,7 +214,7 @@ export default function SentenceSnippetSelector({
             handleCopy();
           }
         }}
-        className={`rounded-2xl border p-4 min-h-[10rem] max-h-[22rem] overflow-y-auto break-words [overflow-wrap:anywhere] font-mono text-sm leading-relaxed ${
+        className={`select-none rounded-2xl border p-4 min-h-[10rem] max-h-[22rem] overflow-y-auto break-words [overflow-wrap:anywhere] font-mono text-sm leading-relaxed ${
           generatedMsg && isFullMessage ? "cursor-pointer" : ""
         }`}
         style={{ borderColor: "var(--field-border)", backgroundColor: "var(--field-bg)", color: "var(--app-text)" }}

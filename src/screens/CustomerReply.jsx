@@ -206,7 +206,7 @@ export default function CustomerReply({
                     }`}
                     style={{ borderColor: String(t.id) === String(activeTemplate?.id) ? "#4cd34c" : "var(--field-border)", backgroundColor: "var(--field-bg)" }}
                   >
-                    <div className="min-w-[10rem] flex-1 pr-2">
+                    <div className="select-none min-w-[10rem] flex-1 pr-2">
                       <div className="font-semibold text-sm truncate" title={t.name}>{t.name}</div>
                       <div className="text-xs truncate mt-0.5" style={{ color: "var(--text-muted)" }}>
                         {t.body}

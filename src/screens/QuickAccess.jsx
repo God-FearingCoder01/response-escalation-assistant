@@ -1157,7 +1157,7 @@ export default function QuickAccess({
                       }`}
                       style={{ borderColor: t.id === activeTemplate?.id ? "#4cd34c" : "var(--field-border)", backgroundColor: "var(--field-bg)" }}
                     >
-                      <div className="space-y-0.5 min-w-0 flex-1 pr-2">
+                      <div className="select-none space-y-0.5 min-w-0 flex-1 pr-2">
                         <div className="font-bold text-sm flex flex-wrap items-center gap-1.5 min-w-0">
                           <span className="truncate">{t.name}</span>
                           <span className="text-[10px] shrink-0 rounded-full border px-2 py-0.5" style={{ borderColor: "var(--badge-border)", color: "var(--badge-text)" }}>
@@ -1242,7 +1242,7 @@ export default function QuickAccess({
                       className="h-4 w-4 rounded accent-[#4cd34c] cursor-pointer mr-3 shrink-0"
                     />
                   )}
-                  <div className="space-y-1 min-w-0 flex-1 w-full sm:w-auto pr-0 sm:pr-2">
+                  <div className="select-none space-y-1 min-w-0 flex-1 w-full sm:w-auto pr-0 sm:pr-2">
                     <div className="font-bold text-sm flex flex-wrap items-center gap-1.5 min-w-0">
                       <span className="font-bold truncate max-w-full">{t.name}</span>
                       {t.category && !allSameCategory && (
