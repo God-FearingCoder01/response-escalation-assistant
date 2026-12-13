@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   fetchSirShiftsApi,
   createSirShiftApi,
@@ -13,34 +13,21 @@ import {
   deleteSirIssueApi,
 } from "../services/api";
 
-const DEFAULT_SHIFTS = [
-  { id: 1, name: "Morning Shift", start_time: "07:00", end_time: "15:00", is_active: true },
-  { id: 2, name: "Afternoon Shift", start_time: "15:00", end_time: "23:00", is_active: true },
-  { id: 3, name: "Night Shift (Graveyard)", start_time: "23:00", end_time: "07:00", is_active: true },
-];
-
-const DEFAULT_TARGETS = [
-  { id: 1, name: "Technical Support Team" },
-  { id: 2, name: "Billing & Accounts Team" },
-  { id: 3, name: "Network Engineering" },
-  { id: 4, name: "Level 2 Support Manager" },
-  { id: 5, name: "ISP Provider" },
-];
-
 export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, showToast }) {
   const [issues, setIssues] = useState([]);
-  // Start empty: the real lists come from the server. DEFAULT_* are only an offline
-  // fallback, because placeholder rows have no database record behind them.
   const [shifts, setShifts] = useState([]);
   const [escalationTargets, setEscalationTargets] = useState([]);
   // Which company's data is currently in state. Nothing is cached to localStorage until
   // the load for that company has finished, so the empty/placeholder state can never
   // overwrite a good cached copy.
   const [hydratedPrefix, setHydratedPrefix] = useState("");
+  const requestId = useRef(0);
+  const [confirmedSession, setConfirmedSession] = useState(null);
   const [loading, setLoading] = useState(false);
   const [activeShiftName, setActiveShiftName] = useState("");
 
-  const companyPrefix = activeCompanyId ? `COMP_${activeCompanyId}` : "COMP_DEFAULT";
+  const companyId = currentAgent?.company_id ?? activeCompanyId;
+  const companyPrefix = `COMP_${companyId}`;
   const agentInitials = currentAgent?.agent_initials || "DEFAULT";
 
   // Helper to determine current active shift based on local time
@@ -70,20 +57,20 @@ export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, sho
     return shifts[0]?.name || "General Shift";
   }, [shifts]);
 
-  // Set default active shift if not explicitly selected by agent
+  const sessionKey = currentAgent && companyId
+    ? `${companyPrefix}_${currentAgent.id ?? agentInitials}` : null;
+  const configReady = !!sessionKey && confirmedSession === sessionKey && apiStatus === "online" && !loading;
+  const shiftKey = `REA_SIR_ACTIVE_SHIFT_${sessionKey}`;
   useEffect(() => {
-    const saved = localStorage.getItem(`REA_SIR_ACTIVE_SHIFT_${agentInitials}`);
-    if (saved) {
-      setActiveShiftName(saved);
-    } else if (!activeShiftName && shifts.length > 0) {
-      setActiveShiftName(getCurrentActiveShift());
-    }
-  }, [shifts, getCurrentActiveShift, agentInitials]);
+    if (!sessionKey || hydratedPrefix !== companyPrefix) return;
+    const saved = localStorage.getItem(shiftKey);
+    setActiveShiftName(shifts.some(s => s.is_active && s.name === saved) ? saved : getCurrentActiveShift());
+  }, [shiftKey, shifts, getCurrentActiveShift, hydratedPrefix, companyPrefix, sessionKey]);
 
   const handleSelectActiveShift = (shiftName) => {
     setActiveShiftName(shiftName);
     try {
-      localStorage.setItem(`REA_SIR_ACTIVE_SHIFT_${agentInitials}`, shiftName);
+      localStorage.setItem(shiftKey, shiftName);
       showToast?.(`Selected active shift: '${shiftName}'`);
     } catch (e) {
       // Ignore
@@ -92,63 +79,59 @@ export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, sho
 
   // Load shifts, targets, and issues
   const loadSirData = useCallback(async () => {
+    const request = ++requestId.current;
+    setConfirmedSession(null);
+    setHydratedPrefix("");
+    setLoading(false);
+    if (!sessionKey || apiStatus === "checking") {
+      setShifts([]);
+      setEscalationTargets([]);
+      setIssues([]);
+      return;
+    }
+
     setLoading(true);
-    let loadedFromApi = false;
+    const [shiftRows, targetRows, issueRows] = apiStatus === "online"
+      ? await Promise.all([fetchSirShiftsApi(), fetchSirTargetsApi(), fetchSirIssuesApi()])
+      : [];
+    if (request !== requestId.current) return;
 
-    if (apiStatus !== "offline") {
-      // These helpers return null (they do not throw) when the server cannot be reached
-      // or rejects the request, so a non-array means "not loaded", never "empty".
-      const [shiftsData, targetsData, issuesData] = await Promise.all([
-        fetchSirShiftsApi(),
-        fetchSirTargetsApi(),
-        fetchSirIssuesApi(),
-      ]);
-
-      if (Array.isArray(shiftsData) && Array.isArray(targetsData)) {
-        // Trust the server even when a list is empty.
-        setShifts(shiftsData);
-        setEscalationTargets(targetsData);
-        if (Array.isArray(issuesData)) setIssues(issuesData);
-        loadedFromApi = true;
-      } else {
-        console.warn("SIR data could not be loaded from the server; using the cached copy.");
-      }
-    }
-
-    if (!loadedFromApi) {
+    const cached = (key) => {
       try {
-        const localShifts = localStorage.getItem(`REA_SIR_SHIFTS_${companyPrefix}`);
-        setShifts(localShifts ? JSON.parse(localShifts) : DEFAULT_SHIFTS);
-
-        const localTargets = localStorage.getItem(`REA_SIR_TARGETS_${companyPrefix}`);
-        setEscalationTargets(localTargets ? JSON.parse(localTargets) : DEFAULT_TARGETS);
-
-        const localIssues = localStorage.getItem(`REA_SIR_ISSUES_${companyPrefix}`);
-        if (localIssues) setIssues(JSON.parse(localIssues));
-      } catch (e) {
-        console.error("Failed to parse local SIR data", e);
+        const rows = JSON.parse(localStorage.getItem(`REA_SIR_${key}_${companyPrefix}`));
+        if (Array.isArray(rows)) return rows;
+      } catch {
+        // Ignore malformed or unavailable browser storage.
       }
+      return [];
+    };
+    setShifts(Array.isArray(shiftRows) ? shiftRows : cached("SHIFTS"));
+    setEscalationTargets(Array.isArray(targetRows) ? targetRows : cached("TARGETS"));
+    setIssues(Array.isArray(issueRows) ? issueRows : cached("ISSUES"));
+    if (Array.isArray(shiftRows) && Array.isArray(targetRows)) {
+      setConfirmedSession(sessionKey);
     }
-
     setHydratedPrefix(companyPrefix);
     setLoading(false);
-  }, [apiStatus, companyPrefix]);
+  }, [apiStatus, companyPrefix, sessionKey]);
 
   useEffect(() => {
     loadSirData();
-  }, [loadSirData, activeCompanyId]);
+    return () => { requestId.current += 1; };
+  }, [loadSirData]);
 
   // Save to local storage sync (only once this company's data has been loaded)
   useEffect(() => {
     if (hydratedPrefix !== companyPrefix) return;
     try {
       localStorage.setItem(`REA_SIR_ISSUES_${companyPrefix}`, JSON.stringify(issues));
+      if (!configReady) return;
       localStorage.setItem(`REA_SIR_SHIFTS_${companyPrefix}`, JSON.stringify(shifts));
       localStorage.setItem(`REA_SIR_TARGETS_${companyPrefix}`, JSON.stringify(escalationTargets));
     } catch (e) {
       console.error("Local storage error for SIR", e);
     }
-  }, [issues, shifts, escalationTargets, companyPrefix, hydratedPrefix]);
+  }, [issues, shifts, escalationTargets, companyPrefix, hydratedPrefix, configReady]);
 
   // Handle Issue CRUD
   const handleCreateIssue = async (payload) => {
@@ -220,100 +203,75 @@ export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, sho
   };
 
   // Handle Shift Config CRUD (Admin Control)
-  // When the server is reachable a failed change is reported and the list is re-synced from
-  // the server; it is never applied on screen only, because that is what made changes
-  // "disappear" on the next load. Local-only changes are limited to offline mode.
   const handleCreateShift = async (payload) => {
-    if (apiStatus !== "offline") {
-      try {
-        const created = await createSirShiftApi(payload);
-        setShifts((prev) => [...prev, created]);
-        showToast?.(`Shift '${created.name}' created`);
-        return created;
-      } catch (err) {
-        showToast?.(err.message || "Failed to create shift");
-        loadSirData();
-        return null;
-      }
+    if (!configReady) return null;
+    try {
+      const created = await createSirShiftApi(payload);
+      setShifts((prev) => [...prev, created]);
+      showToast?.(`Shift '${created.name}' created`);
+      return created;
+    } catch (err) {
+      showToast?.(err.message || "Failed to create shift");
+      loadSirData();
+      return null;
     }
-
-    const localObj = { ...payload, id: Date.now(), is_active: payload.is_active ?? true };
-    setShifts((prev) => [...prev, localObj]);
-    showToast?.(`Shift '${payload.name}' saved locally`);
-    return localObj;
   };
 
   const handleUpdateShift = async (id, payload) => {
-    if (apiStatus !== "offline") {
-      try {
-        const updated = await updateSirShiftApi(id, payload);
-        setShifts((prev) => prev.map((s) => (s.id === id ? updated : s)));
-        showToast?.(`Shift '${updated.name}' updated`);
-        return updated;
-      } catch (err) {
-        showToast?.(err.message || "Failed to update shift");
-        loadSirData();
-        return null;
-      }
+    if (!configReady) return null;
+    try {
+      const updated = await updateSirShiftApi(id, payload);
+      setShifts((prev) => prev.map((s) => (s.id === id ? updated : s)));
+      showToast?.(`Shift '${updated.name}' updated`);
+      return updated;
+    } catch (err) {
+      showToast?.(err.message || "Failed to update shift");
+      loadSirData();
+      return null;
     }
-
-    let merged = null;
-    setShifts((prev) => prev.map((s) => (s.id === id ? (merged = { ...s, ...payload }) : s)));
-    showToast?.("Shift updated locally");
-    return merged || { id, ...payload };
   };
 
   const handleDeleteShift = async (id) => {
-    if (apiStatus !== "offline") {
-      try {
-        await deleteSirShiftApi(id);
-      } catch (err) {
-        showToast?.(err.message || "Failed to delete shift");
-        loadSirData();
-        return false;
-      }
+    if (!configReady) return false;
+    try {
+      await deleteSirShiftApi(id);
+      setShifts((prev) => prev.filter((s) => s.id !== id));
+      showToast?.("Shift configuration deleted");
+      return true;
+    } catch (err) {
+      showToast?.(err.message || "Failed to delete shift");
+      loadSirData();
+      return false;
     }
-
-    setShifts((prev) => prev.filter((s) => s.id !== id));
-    showToast?.("Shift configuration deleted");
-    return true;
   };
 
   // Handle Escalation Target CRUD (Admin Control)
   const handleCreateTarget = async (name) => {
-    if (apiStatus !== "offline") {
-      try {
-        const created = await createSirTargetApi({ name });
-        setEscalationTargets((prev) => [...prev, created]);
-        showToast?.(`Escalation target '${name}' added`);
-        return created;
-      } catch (err) {
-        showToast?.(err.message || "Failed to add escalation target");
-        loadSirData();
-        return null;
-      }
+    if (!configReady) return null;
+    try {
+      const created = await createSirTargetApi({ name });
+      setEscalationTargets((prev) => [...prev, created]);
+      showToast?.(`Escalation target '${name}' added`);
+      return created;
+    } catch (err) {
+      showToast?.(err.message || "Failed to add escalation target");
+      loadSirData();
+      return null;
     }
-
-    const localObj = { id: Date.now(), name };
-    setEscalationTargets((prev) => [...prev, localObj]);
-    showToast?.(`Target '${name}' added locally`);
-    return localObj;
   };
 
   const handleDeleteTarget = async (id) => {
-    if (apiStatus !== "offline") {
-      try {
-        await deleteSirTargetApi(id);
-      } catch (err) {
-        showToast?.(err.message || "Failed to delete escalation target");
-        loadSirData();
-        return false;
-      }
+    if (!configReady) return false;
+    try {
+      await deleteSirTargetApi(id);
+      setEscalationTargets((prev) => prev.filter((t) => t.id !== id));
+      showToast?.("Escalation target deleted");
+      return true;
+    } catch (err) {
+      showToast?.(err.message || "Failed to delete escalation target");
+      loadSirData();
+      return false;
     }
-
-    setEscalationTargets((prev) => prev.filter((t) => t.id !== id));
-    showToast?.("Escalation target deleted");
-    return true;
   };
 
   return {
@@ -321,6 +279,8 @@ export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, sho
     shifts,
     escalationTargets,
     loading,
+    configReady,
+    offline: apiStatus === "offline",
     activeShiftName,
     setActiveShiftName,
     handleSelectActiveShift,

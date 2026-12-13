@@ -1850,6 +1850,16 @@ export default function AdminDashboard({
           </p>
         </div>
 
+        {!sirState?.configReady && (
+          <p role="status" className="text-sm text-amber-500">
+            {sirState?.offline ? "Offline. Shift and target editing will resume when the server reconnects." : sirState?.loading ? "Loading company settings…" : (
+              <>Shifts and targets could not be verified. Editing is disabled until you reconnect.{" "}
+                <button type="button" className="underline" onClick={sirState?.loadSirData}>Retry</button>
+              </>
+            )}
+          </p>
+        )}
+        <fieldset disabled={!sirState?.configReady} className="min-w-0 space-y-4 disabled:opacity-60">
         {/* SUBSECTION A: SHIFT DEFINITIONS */}
         <div className="space-y-4">
           <h4 className="text-sm font-bold uppercase tracking-wider text-[#4cd34c]">
@@ -2022,6 +2032,8 @@ export default function AdminDashboard({
             ))}
           </div>
         </div>
+
+        </fieldset>
 
         {/* SUBSECTION C: ORGANIZATION REPORTING SETTINGS (REPORTING WEEK START) */}
         <div className="space-y-4">

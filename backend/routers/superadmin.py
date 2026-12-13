@@ -30,6 +30,7 @@ from backend.security import (
 )
 from backend.services.seed_service import (
     DEFAULT_AGENTS,
+    seed_new_company_sir,
     DEFAULT_TEMPLATES,
     seed_company_extraction_rules_if_needed,
 )
@@ -266,6 +267,7 @@ def create_company(payload: CompanyCreate):
         if comp.id is None:
             raise HTTPException(status_code=500, detail="Failed to retrieve company ID after creation")
         comp_id_val = comp.id
+        seed_new_company_sir(session, comp_id_val)
 
         for item in DEFAULT_AGENTS:
             session.add(

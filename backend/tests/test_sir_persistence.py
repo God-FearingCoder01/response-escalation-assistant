@@ -68,3 +68,17 @@ def test_new_company_gets_real_default_escalation_targets():
     reloaded = client.get("/sir/targets", headers=headers).json()
     assert len(reloaded) == 4
     assert all(t["name"] != "Technical Support Team" for t in reloaded)
+
+
+@pytest.mark.parametrize("resource", ["shifts", "targets"])
+def test_clearing_company_configuration_survives_reload_and_seed_sync(resource):
+    url = f"/sir/{resource}"
+    headers = get_agent_admin_headers(1)
+    rows = client.get(url, headers=headers).json()
+    assert rows
+    for row in rows:
+        assert client.delete(f"{url}/{row['id']}", headers=headers).status_code == 200
+    assert client.get(url, headers=headers).json() == []
+    with Session(engine) as session:
+        sync_default_data_if_needed(session)
+    assert client.get(url, headers=headers).json() == []

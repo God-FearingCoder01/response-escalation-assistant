@@ -210,6 +210,28 @@ def seed_company_extraction_rules_if_needed(session: Session, company_id: int) -
     session.commit()
 
 
+DEFAULT_SHIFTS = [
+    ("Morning Shift", "07:00", "15:00"),
+    ("Afternoon Shift", "15:00", "23:00"),
+    ("Night Shift (Graveyard)", "23:00", "07:00"),
+]
+DEFAULT_TARGETS = [
+    "Technical Support Team",
+    "Billing & Accounts Team",
+    "Network Engineering",
+    "Level 2 Support Manager",
+    "ISP Provider",
+]
+
+
+def seed_new_company_sir(session: Session, company_id: int) -> None:
+    """Only initialize newly created companies. An empty list is a valid admin choice."""
+    for name, start, end in DEFAULT_SHIFTS:
+        session.add(ShiftConfig(company_id=company_id, name=name, start_time=start, end_time=end, is_active=True))
+    for name in DEFAULT_TARGETS:
+        session.add(EscalationTarget(company_id=company_id, name=name))
+
+
 def sync_default_data_if_needed(session: Session) -> None:
     now = datetime.now(timezone.utc)
     # 1. Default Company
@@ -227,6 +249,8 @@ def sync_default_data_if_needed(session: Session) -> None:
             updated_at=now,
         )
         session.add(default_company)
+        session.flush()
+        seed_new_company_sir(session, default_company.id)
         session.commit()
         session.refresh(default_company)
     else:
@@ -280,46 +304,6 @@ def sync_default_data_if_needed(session: Session) -> None:
                     category_type=item["category_type"],
                     category=item.get("category"),
                     subcategory=item.get("subcategory"),
-                    company_id=default_company.id,
-                    created_at=now,
-                    updated_at=now,
-                )
-            )
-        session.commit()
-
-    # 4. Seed default SIR Shift Configurations and Escalation Targets if none exist
-    local_shifts = session.exec(select(ShiftConfig).where(ShiftConfig.company_id == default_company.id)).all()
-    if not local_shifts:
-        default_shifts = [
-            {"name": "Morning Shift", "start_time": "07:00", "end_time": "15:00"},
-            {"name": "Afternoon Shift", "start_time": "15:00", "end_time": "23:00"},
-            {"name": "Night Shift (Graveyard)", "start_time": "23:00", "end_time": "07:00"},
-        ]
-        for s in default_shifts:
-            session.add(
-                ShiftConfig(
-                    **s,
-                    is_active=True,
-                    company_id=default_company.id,
-                    created_at=now,
-                    updated_at=now,
-                )
-            )
-        session.commit()
-
-    local_targets = session.exec(select(EscalationTarget).where(EscalationTarget.company_id == default_company.id)).all()
-    if not local_targets:
-        default_targets = [
-            "Technical Support Team",
-            "Billing & Accounts Team",
-            "Network Engineering",
-            "Level 2 Support Manager",
-            "ISP Provider",
-        ]
-        for t in default_targets:
-            session.add(
-                EscalationTarget(
-                    name=t,
                     company_id=default_company.id,
                     created_at=now,
                     updated_at=now,
