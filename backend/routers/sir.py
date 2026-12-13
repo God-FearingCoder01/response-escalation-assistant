@@ -1,3 +1,7 @@
+from base64 import b64decode
+from typing import Literal
+from pydantic import BaseModel, Field
+from sqlalchemy import update
 from datetime import datetime, timezone
 from typing import List
 from fastapi import APIRouter, HTTPException, Depends
@@ -21,6 +25,41 @@ from backend.models import (
 from backend.security import get_current_company, require_admin, require_agent_session
 
 router = APIRouter(tags=["Shift Issue Register"], dependencies=[Depends(require_agent_session)])
+
+class ReportingSettings(BaseModel):
+    reporting_week_start: Literal["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    logo_url: str | None = Field(default=None, max_length=4194330)
+
+
+@router.get("/sir/reporting", response_model=ReportingSettings)
+def get_reporting(company: Company = Depends(get_current_company)):
+    with Session(engine) as session:
+        return session.get(Company, company.id)
+
+
+@router.put("/sir/reporting", response_model=ReportingSettings, dependencies=[Depends(require_admin)])
+def save_reporting(payload: ReportingSettings, company: Company = Depends(get_current_company)):
+    with Session(engine) as session:
+        row = session.get(Company, company.id)
+        if "logo_url" in payload.model_fields_set:
+            logo = payload.logo_url
+            if logo and logo != row.logo_url:
+                header, _, data = logo.partition(",")
+                signature = {"data:image/png;base64": b"\x89PNG\r\n\x1a\n",
+                             "data:image/jpeg;base64": b"\xff\xd8\xff"}.get(header)
+                try:
+                    image = b64decode(data, validate=True)
+                except ValueError:
+                    image = b""
+                if not signature or not image.startswith(signature) or len(image) > 3 * 1024 * 1024:
+                    raise HTTPException(422, "Use a PNG or JPEG up to 3 MB.")
+            row.logo_url = logo or None
+        row.reporting_week_start = payload.reporting_week_start
+        row.updated_at = datetime.now(timezone.utc)
+        session.commit()
+        session.refresh(row)
+        return row
+
 
 @router.get("/sir/shifts", response_model=List[ShiftConfigRead])
 def list_sir_shifts(company: Company = Depends(get_current_company)):
@@ -142,8 +181,13 @@ def create_sir_issue(
     with Session(engine) as session:
         now = datetime.now(timezone.utc)
         
-        count = len(session.exec(select(ShiftIssue).where(ShiftIssue.company_id == cid)).all())
-        ref_no = f"SIR-{1001 + count}"
+        # The company row serializes concurrent writers in the issue transaction.
+        number = session.execute(
+            update(Company).where(Company.id == cid)
+            .values(last_sir_number=Company.last_sir_number + 1)
+            .returning(Company.last_sir_number)
+        ).scalar_one()
+        ref_no = f"SIR-{number}"
 
         issue = ShiftIssue(
             reference_no=ref_no,
