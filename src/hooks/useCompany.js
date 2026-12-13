@@ -1,10 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { COMPANY_KEY, fetchCompaniesApi, fetchCompanyBySlugApi, createCompanyApi, updateCompanyApi } from "../services/api";
 
 export function useCompany() {
-  const [companies, setCompanies] = useState([
-    { id: 1, name: "Default", slug: "default", is_active: true },
-  ]);
+  const [companies, setCompanies] = useState([]);
+  const [companyStatus, setCompanyStatus] = useState("loading");
+  const requestId = useRef(0);
 
   const [activeCompanyId, setActiveCompanyId] = useState(() => {
     if (typeof window !== "undefined") {
@@ -25,65 +25,41 @@ export function useCompany() {
   };
 
   const loadCompanies = useCallback(async () => {
+    const request = ++requestId.current;
+    const slug = import.meta.env?.VITE_REA_COMPANY_SLUG?.toLowerCase() || getSlugFromUrl();
+    setCompanyStatus("loading");
     try {
-      const fixedCompanySlug = import.meta.env?.VITE_REA_COMPANY_SLUG?.toLowerCase();
-      const response = fixedCompanySlug
-        ? await fetchCompanyBySlugApi(fixedCompanySlug)
-        : await fetchCompaniesApi();
-      const data = Array.isArray(response) ? response : response ? [response] : [];
-      if (Array.isArray(data) && data.length > 0) {
-        setCompanies(data);
-
-        // Check if URL specifies an organization slug
-        const urlSlug = fixedCompanySlug || getSlugFromUrl();
-        let matched = false;
-        if (urlSlug) {
-          const matchedComp = data.find((c) => c.slug.toLowerCase() === urlSlug);
-          if (matchedComp) {
-            matched = true;
-            setActiveCompanyId(matchedComp.id);
-            if (typeof window !== "undefined") {
-              localStorage.setItem(COMPANY_KEY, String(matchedComp.id));
-            }
-          }
-        }
-        
-        if (!matched) {
-          // Verify if activeCompanyId exists in fetched company list
-          const currentExist = data.some((c) => c.id === activeCompanyId);
-          if (!currentExist && data[0] && data[0].id) {
-            setActiveCompanyId(data[0].id);
-            if (typeof window !== "undefined") {
-              localStorage.setItem(COMPANY_KEY, String(data[0].id));
-            }
-          }
-        }
+      const result = slug ? await fetchCompanyBySlugApi(slug) : await fetchCompaniesApi();
+      if (request !== requestId.current) return;
+      if (slug ? result?.slug !== slug : !Array.isArray(result)) {
+        setCompanyStatus("error");
+        return;
       }
-    } catch {
-      // Keep default fallback
+      const rows = slug ? [result] : result;
+      const selected = rows.find(c => c.id === Number(localStorage.getItem(COMPANY_KEY))) || rows[0];
+      setCompanies(rows);
+      if (selected) {
+        setActiveCompanyId(selected.id);
+        localStorage.setItem(COMPANY_KEY, String(selected.id));
+      }
+      setCompanyStatus("ready");
+    } catch (error) {
+      if (request === requestId.current) setCompanyStatus(error.status === 404 ? "missing" : "error");
     }
   }, []);
 
   useEffect(() => {
-    loadCompanies();
-  }, [loadCompanies]);
-
-  // Sync active company if browser URL path changes (popstate)
-  useEffect(() => {
-    const handlePopState = () => {
-      const urlSlug = getSlugFromUrl();
-      if (urlSlug && companies.length > 0) {
-        const matchedComp = companies.find((c) => c.slug.toLowerCase() === urlSlug);
-        if (matchedComp) {
-          setActiveCompanyId(matchedComp.id);
-          localStorage.setItem(COMPANY_KEY, String(matchedComp.id));
-        }
-      }
+    const resolveRoute = () => {
+      // The full list requires super admin authentication in the monitor.
+      if (getSlugFromUrl() || import.meta.env?.VITE_REA_COMPANY_SLUG) loadCompanies();
     };
-
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, [companies]);
+    resolveRoute();
+    window.addEventListener("popstate", resolveRoute);
+    return () => {
+      requestId.current += 1;
+      window.removeEventListener("popstate", resolveRoute);
+    };
+  }, [loadCompanies]);
 
   const handleCreateCompany = async (payload) => {
     const newComp = await createCompanyApi(payload);
@@ -101,6 +77,7 @@ export function useCompany() {
 
   return {
     companies,
+    companyStatus,
     activeCompanyId,
     activeCompany,
     reloadCompanies: loadCompanies,

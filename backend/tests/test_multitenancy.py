@@ -129,3 +129,27 @@ def test_agent_isolation_per_company():
     agents_def = client.get("/agents", headers=get_agent_admin_headers(1)).json()
     initials_def = [a["agent_initials"] for a in agents_def]
     assert "AA" not in initials_def
+
+
+def test_monitor_includes_inactive_companies_and_works_before_counter_upgrade(tmp_path, monkeypatch):
+    from sqlalchemy import text
+    from sqlmodel import create_engine
+    from backend.routers import superadmin
+
+    legacy = create_engine(f"sqlite:///{tmp_path / 'legacy.db'}")
+    Company.__table__.create(legacy)
+    monkeypatch.setattr(superadmin, "engine", legacy)
+    with Session(legacy) as session:
+        session.add(Company(name="Default", slug="default"))
+        session.add(Company(name="WinBucks", slug="winbucks"))
+        session.add(Company(name="Paused", slug="paused", is_active=False))
+        session.commit()
+        session.execute(text("ALTER TABLE company DROP COLUMN last_sir_number"))
+        session.commit()
+    assert client.get("/companies").status_code == 401
+    response = client.get("/companies", headers=get_superadmin_headers())
+    assert response.status_code == 200
+    assert {row["slug"]: row["is_active"] for row in response.json()} == {
+        "default": True, "winbucks": True, "paused": False,
+    }
+    assert client.get("/companies/by-slug/winbucks").json()["name"] == "WinBucks"

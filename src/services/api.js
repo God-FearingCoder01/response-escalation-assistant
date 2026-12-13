@@ -618,7 +618,11 @@ export async function updateCompanyApi(id, payload) {
 }
 
 export async function fetchCompanyBySlugApi(slug) {
-  return await safeFetchJson(`${API_BASE}/companies/by-slug/${encodeURIComponent(slug)}`);
+  const res = await fetch(`${API_BASE}/companies/by-slug/${encodeURIComponent(slug)}`, {
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) throw Object.assign(new Error("Company lookup failed"), { status: res.status });
+  return res.json();
 }
 
 export async function verifySuperAdminPinApi(pin) {

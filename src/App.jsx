@@ -54,6 +54,7 @@ export default function App() {
     activeCompanyId,
     activeCompany,
     reloadCompanies,
+    companyStatus,
     handleCreateCompany,
     handleUpdateCompany,
   } = useCompany();
@@ -402,6 +403,20 @@ export default function App() {
   
   const displayCompany = matchedCompany || activeCompany;
   const isCompanyInactive = displayCompany ? displayCompany.is_active === false : false;
+
+  const needsCompany = (isMonitorRoute && isSuperAdminAuth) || (!isRoot && !isMonitorRoute) || isExtension;
+  if (needsCompany && (companyStatus === "error" || (companyStatus === "loading" && !companies.length))) {
+    return (
+      <main className="p-8 text-center" role="status">
+        {companyStatus === "loading" ? "Loading organization details…" : (
+          <>
+            <p>Organization details could not be loaded. Check your connection or sign in again.</p>
+            <button className="mt-4 font-bold underline" onClick={reloadCompanies}>Retry</button>
+          </>
+        )}
+      </main>
+    );
+  }
 
   // Render Root or Unregistered URL Landing page
   if (isRoot || (!isMonitorRoute && !isCompanyRoute)) {
