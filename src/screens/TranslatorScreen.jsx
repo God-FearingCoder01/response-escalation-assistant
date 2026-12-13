@@ -36,14 +36,14 @@ export default function TranslatorScreen({
     return code;
   };
 
-  const handleCopyTranslated = () => {
+  const handleCopyTranslated = async () => {
     if (!translatedText) return;
-    copyText(translatedText);
+    if (!(await copyText(translatedText, "Translated text copied to clipboard!"))) return;
     if (sourceText && sourceText.trim()) {
       addToHistory?.(sourceText, translatedText, sourceLang, targetLang);
     }
     setCopied(true);
-    showToast?.("Translated text copied to clipboard!");
+
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -320,8 +320,7 @@ export default function TranslatorScreen({
 
                 <button
                   onClick={() => {
-                    copyText(item.translatedText);
-                    showToast?.("Copied from history!");
+                    copyText(item.translatedText, "Copied from history!");
                   }}
                   className="self-end sm:self-center rounded-xl border border-[#4cd34c]/30 px-3 py-1.5 font-bold text-[#4cd34c] hover:bg-[#4cd34c] hover:text-[#071007] transition"
                 >

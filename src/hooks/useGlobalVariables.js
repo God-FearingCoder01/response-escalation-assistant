@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   fetchGlobalVariables,
   resolveGlobalVariablesInText,
@@ -8,7 +8,9 @@ export function useGlobalVariables(companyId = 1, currentAgent = null) {
   const [globalVariables, setGlobalVariables] = useState([]);
   const [loadingVars, setLoadingVars] = useState(false);
 
+  const request = useRef(0);
   const reloadGlobalVariables = useCallback(async () => {
+    const id = ++request.current;
     if (!currentAgent?.agent_initials) {
       setGlobalVariables([]);
       return;
@@ -16,16 +18,18 @@ export function useGlobalVariables(companyId = 1, currentAgent = null) {
     setLoadingVars(true);
     try {
       const data = await fetchGlobalVariables(companyId);
-      setGlobalVariables(data || []);
+      if (id === request.current) setGlobalVariables(data || []);
     } catch (err) {
       console.error("Error loading global variables:", err);
     } finally {
-      setLoadingVars(false);
+      if (id === request.current) setLoadingVars(false);
     }
   }, [companyId, currentAgent?.agent_initials]);
 
   useEffect(() => {
+    setGlobalVariables([]);
     reloadGlobalVariables();
+    return () => { request.current += 1; };
   }, [reloadGlobalVariables]);
 
   const resolveVariables = useCallback(

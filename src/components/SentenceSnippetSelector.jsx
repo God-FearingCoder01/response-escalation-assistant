@@ -107,10 +107,10 @@ export default function SentenceSnippetSelector({
     return generatedMsg;
   }, [generatedMsg, isFullMessage, parsedSentences, checkedIndexes]);
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!effectiveCopyMsg) return;
     const msgType = !isFullMessage && checkedIndexes.length < parsedSentences.length ? "Selected sentences copied! 📋" : "Quick message copied to clipboard! 📋";
-    copyText(effectiveCopyMsg, msgType, activeTemplate?.id);
+    if (!(await copyText(effectiveCopyMsg, msgType, activeTemplate?.id))) return;
 
     if (activeTemplate && (activeTemplate.is_private_note || activeTemplate.agent_initials || quickTab === "private_notes" || privList.some((n) => n.id === activeTemplate.id))) {
       if (trackPrivateNoteUsage) {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   fetchPrivateNotesApi,
   createPrivateNoteApi,
@@ -43,10 +43,12 @@ export function usePrivateNotes({ currentAgent, showToast, refreshSuggestions })
   const [loading, setLoading] = useState(false);
   const [promptBannerNote, setPromptBannerNote] = useState(null);
 
-  const agentInitials = currentAgent?.agent_initials || "SA";
+  const agentInitials = currentAgent?.agent_initials;
+  const requestId = useRef(0);
 
   const refreshPrivateNotes = useCallback(async () => {
     if (!agentInitials) return;
+    const request = ++requestId.current;
     setLoading(true);
     try {
       const [data, catsData] = await Promise.all([
@@ -54,6 +56,7 @@ export function usePrivateNotes({ currentAgent, showToast, refreshSuggestions })
         fetchPrivateNoteCategoriesApi(agentInitials).catch(() => []),
       ]);
 
+      if (request !== requestId.current) return;
       if (Array.isArray(data)) {
         const today = getTodayDateStr();
         const formatted = data.map((n) => {
@@ -76,12 +79,17 @@ export function usePrivateNotes({ currentAgent, showToast, refreshSuggestions })
     } catch (e) {
       console.error("Failed to load private notes:", e);
     } finally {
-      setLoading(false);
+      if (request === requestId.current) setLoading(false);
     }
-  }, [agentInitials]);
+  }, [agentInitials, currentAgent?.company_id]);
 
   useEffect(() => {
+    setPrivateNotes([]);
+    setDbCustomCategories([]);
+    setPromptBannerNote(null);
+    setLoading(false);
     refreshPrivateNotes();
+    return () => { requestId.current += 1; };
   }, [refreshPrivateNotes]);
 
   const handleCreateCategory = async (categoryName) => {
@@ -93,9 +101,8 @@ export function usePrivateNotes({ currentAgent, showToast, refreshSuggestions })
       if (showToast) showToast(`📁 Custom category "${trimmed}" saved to DB!`, "success");
       return trimmed;
     } catch (e) {
-      console.warn("Failed to create category on DB, storing locally:", e);
-      setDbCustomCategories((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed]));
-      return trimmed;
+      showToast?.(e.message || "Could not create category. Retry.", "error");
+      return false;
     }
   };
 
@@ -107,8 +114,8 @@ export function usePrivateNotes({ currentAgent, showToast, refreshSuggestions })
       setDbCustomCategories((prev) => prev.filter((c) => c !== trimmed));
       if (showToast) showToast(`Removed custom category "${trimmed}"`, "info");
     } catch (e) {
-      console.warn("Failed to delete category from DB:", e);
-      setDbCustomCategories((prev) => prev.filter((c) => c !== trimmed));
+      showToast?.(e.message || "Could not delete category. Retry.", "error");
+      return false;
     }
   };
 

@@ -14,17 +14,17 @@ export function useTranslator({ currentAgent = null, showToast = () => {} } = {}
   const [presetPhrases, setPresetPhrases] = useState(getPresetPhrases());
 
   const agentInitials = currentAgent?.agent_initials ? currentAgent.agent_initials.toUpperCase() : "GUEST";
-  const historyKey = `rea_translator_history_${agentInitials}`;
+  const historyKey = `rea_translator_history_${currentAgent?.company_id}_${agentInitials}`;
 
   // Persistent user-scoped translation history
   const [history, setHistory] = useState([]);
 
-  const loadedAgentRef = useRef(agentInitials);
+  const historyVersion = useRef(0);
 
   // Load history whenever active agent changes (localStorage + backend server sync)
   useEffect(() => {
     if (!agentInitials) return;
-    loadedAgentRef.current = agentInitials;
+    const version = ++historyVersion.current;
 
     let localHistory = [];
     try {
@@ -45,38 +45,33 @@ export function useTranslator({ currentAgent = null, showToast = () => {} } = {}
     async function syncHistory() {
       try {
         const serverData = await fetchAgentUserDataApi(agentInitials);
-        if (serverData && Array.isArray(serverData.translation_history) && mounted && loadedAgentRef.current === agentInitials) {
+        if (serverData && Array.isArray(serverData.translation_history) && mounted && version === historyVersion.current) {
           setHistory(serverData.translation_history);
           try { localStorage.setItem(historyKey, JSON.stringify(serverData.translation_history)); } catch (e) {}
         }
       } catch (err) {}
     }
 
-    syncHistory();
+    if (agentInitials !== "GUEST") syncHistory();
     return () => {
       mounted = false;
     };
   }, [historyKey, agentInitials]);
 
-  // Save history updates per agent to localStorage & backend DB
-  useEffect(() => {
-    if (!agentInitials || agentInitials === "GUEST") return;
-    // Guard against saving stale history from a previous agent to a newly selected agent
-    if (loadedAgentRef.current !== agentInitials) {
-      return;
+  // Loading a cache must never write it back over newer server history.
+  const saveHistory = useCallback(async next => {
+    if (agentInitials === "GUEST") return false;
+    const version = ++historyVersion.current;
+    const saved = await saveAgentUserDataApi({ agent_initials: agentInitials, translation_history: next });
+    if (version !== historyVersion.current) return false;
+    if (!saved) {
+      showToast("Translation history change not confirmed. Please retry.");
+      return false;
     }
-
-    try {
-      localStorage.setItem(historyKey, JSON.stringify(history));
-    } catch (e) {}
-
-    if (history.length > 0) {
-      saveAgentUserDataApi({
-        agent_initials: agentInitials,
-        translation_history: history,
-      });
-    }
-  }, [history, historyKey, agentInitials]);
+    setHistory(next);
+    try { localStorage.setItem(historyKey, JSON.stringify(next)); } catch {}
+    return true;
+  }, [agentInitials, historyKey, showToast]);
 
   // Listen for admin preset phrases updates
   useEffect(() => {
@@ -99,9 +94,9 @@ export function useTranslator({ currentAgent = null, showToast = () => {} } = {}
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     };
 
-    setHistory((prev) => [
+    return saveHistory([
       historyItem,
-      ...prev.filter(
+      ...history.filter(
         (h) =>
           !(
             h.sourceText.toLowerCase() === srcText.trim().toLowerCase() &&
@@ -110,7 +105,7 @@ export function useTranslator({ currentAgent = null, showToast = () => {} } = {}
           )
       ),
     ].slice(0, 25));
-  }, [sourceLang, targetLang]);
+  }, [sourceLang, targetLang, history, saveHistory]);
 
   // Swap translation direction (e.g. EN -> ND <==> ND -> EN)
   const handleSwapLanguages = useCallback(() => {
@@ -183,13 +178,9 @@ export function useTranslator({ currentAgent = null, showToast = () => {} } = {}
   }, []);
 
   // Clear history log
-  const handleClearHistory = useCallback(() => {
-    setHistory([]);
-    try {
-      localStorage.removeItem(historyKey);
-    } catch (e) {}
-    showToast?.("Translation history cleared!");
-  }, [historyKey, showToast]);
+  const handleClearHistory = useCallback(async () => {
+    if (await saveHistory([])) showToast("Translation history cleared!");
+  }, [saveHistory, showToast]);
 
   return {
     sourceText,
