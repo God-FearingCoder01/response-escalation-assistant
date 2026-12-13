@@ -7,7 +7,9 @@ import "./index.css";
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <App />
+      <React.Suspense fallback={<p role="status" className="p-6">Loading workspace…</p>}>
+        <App />
+      </React.Suspense>
     </ErrorBoundary>
   </React.StrictMode>
 );

@@ -1,3 +1,4 @@
+import { writeClipboard } from "../utils/clipboard";
 import { useState, useEffect, useMemo } from "react";
 import { useSmartExtractor } from "../hooks/useSmartExtractor";
 import Icon from "./Icon";
@@ -205,9 +206,10 @@ export default function SmartExtractorWidget({
     activeTemplate ||
     templates[0];
 
-  const handleCopy = (val, label) => {
+  const handleCopy = async (val, label) => {
     if (!val) return;
-    navigator.clipboard.writeText(val);
+    try { await writeClipboard(val); }
+    catch { showToast("Copy failed. Check clipboard permission and retry."); return; }
     showToast(`Copied ${label || "value"} to clipboard!`);
   };
 

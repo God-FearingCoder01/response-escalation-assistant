@@ -124,9 +124,8 @@ export default function AskREAScreen({ askReaState, copyText, showToast, isAdmin
     }
   };
 
-  const handleCopy = (content, index) => {
-    copyText?.(content);
-    showToast?.("Copied to clipboard");
+  const handleCopy = async (content, index) => {
+    if (!(await copyText?.(content))) return;
     setCopiedIndex(index);
     setTimeout(() => setCopiedIndex((current) => (current === index ? null : current)), 2000);
   };

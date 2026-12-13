@@ -1,3 +1,4 @@
+import CompanyReportingSettings from "../components/CompanyReportingSettings";
 import { useRef, useEffect, useState, useMemo, useCallback } from "react";
 import { getPresetPhrases, savePresetPhrases, DEFAULT_PRESET_PHRASES } from "../services/translationService";
 import ExtractableFieldEditor from "../components/ExtractableFieldEditor";
@@ -128,31 +129,6 @@ export default function AdminDashboard({
   const [editShiftId, setEditShiftId] = useState(null);
 
   const [newTargetName, setNewTargetName] = useState("");
-  const [companyWeekStart, setCompanyWeekStart] = useState(() => localStorage.getItem("REA_COMPANY_WEEK_START") || "Monday");
-  const [companyLogo, setCompanyLogo] = useState(() => localStorage.getItem("REA_COMPANY_LOGO") || "");
-
-  const handleLogoUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 3 * 1024 * 1024) {
-      alert("Logo image file size must be smaller than 3MB.");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      const base64 = evt.target?.result || "";
-      setCompanyLogo(base64);
-      localStorage.setItem("REA_COMPANY_LOGO", base64);
-      alert("Company logo uploaded successfully! It will now appear on your PDF management reports.");
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleRemoveLogo = () => {
-    setCompanyLogo("");
-    localStorage.removeItem("REA_COMPANY_LOGO");
-  };
-
   const handleSaveShiftForm = async (e) => {
     e.preventDefault();
     if (!shiftName.trim()) return;
@@ -1135,7 +1111,7 @@ export default function AdminDashboard({
               type="button"
               onClick={async () => {
                 if (window.confirm(`Are you sure you want to delete ${selectedTplIds.length} selected template(s)?`)) {
-                  await handleBatchDeleteTemplates(selectedTplIds);
+                  if (!(await handleBatchDeleteTemplates(selectedTplIds))) return;
                   setSelectedTplIds([]);
                 }
               }}
@@ -2035,99 +2011,7 @@ export default function AdminDashboard({
 
         </fieldset>
 
-        {/* SUBSECTION C: ORGANIZATION REPORTING SETTINGS (REPORTING WEEK START) */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <h4 className="text-sm font-bold uppercase tracking-wider text-[#4cd34c]">
-              C. Organization Reporting Settings
-            </h4>
-            <span className="text-xs font-bold text-[#4cd34c] bg-[#4cd34c]/10 border border-[#4cd34c]/30 px-2.5 py-1 rounded-full">
-              Organization Setting
-            </span>
-          </div>
-          <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-            Configure Company SIR Reporting Period & Week Cycle
-          </p>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              localStorage.setItem("REA_COMPANY_WEEK_START", companyWeekStart);
-              alert(`Saved Reporting Week Start day: ${companyWeekStart}`);
-            }}
-            className="space-y-5"
-          >
-            {/* COMPANY LOGO BRANDING UPLOAD */}
-            <div className="p-4 rounded-2xl border space-y-3" style={{ borderColor: "var(--field-border)", backgroundColor: "var(--field-bg)" }}>
-              <label className="text-xs font-bold block text-[#4cd34c]">
-                Company Branding Logo (PNG / JPEG)
-              </label>
-
-              {companyLogo ? (
-                <div className="flex items-center gap-4">
-                  <div className="p-2 rounded-xl border bg-white/5 shrink-0" style={{ borderColor: "var(--field-border)" }}>
-                    <img src={companyLogo} alt="Company Logo" className="h-12 w-auto max-w-[140px] object-contain" />
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-xs font-bold text-[#4cd34c] block"><EmojiText text="✓" /> Logo active on PDF exports</span>
-                    <button
-                      type="button"
-                      onClick={handleRemoveLogo}
-                      className="px-3 py-1 rounded-lg border text-[11px] font-bold text-red-400 hover:bg-red-500/10 transition"
-                      style={{ borderColor: "var(--field-border)" }}
-                    >
-                      Remove Logo
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleLogoUpload}
-                    className="block w-full text-xs text-[var(--text-muted)] file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#4cd34c]/20 file:text-[#4cd34c] hover:file:bg-[#4cd34c]/30 cursor-pointer"
-                  />
-                  <p className="text-[11px] text-[var(--text-muted)]">
-                    Upload your official organization logo to automatically brand generated SIR Management PDF Reports.
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div>
-              <label className="text-xs font-bold block mb-1" style={{ color: "var(--text-muted)" }}>
-                Reporting Week Starts On *
-              </label>
-              <select
-                value={companyWeekStart}
-                onChange={(e) => setCompanyWeekStart(e.target.value)}
-                className="w-full md:w-64 rounded-xl border p-2.5 text-xs font-bold focus:outline-none focus:border-[#4cd34c]"
-                style={{ borderColor: "var(--field-border)", backgroundColor: "var(--app-bg)", color: "var(--app-text)" }}
-              >
-                <option value="Monday">Monday (Mon ➔ Sun)</option>
-                <option value="Sunday">Sunday (Sun ➔ Sat)</option>
-                <option value="Saturday">Saturday (Sat ➔ Fri)</option>
-                <option value="Friday">Friday (Fri ➔ Thu)</option>
-                <option value="Thursday">Thursday (Thu ➔ Wed)</option>
-                <option value="Wednesday">Wednesday (Wed ➔ Tue)</option>
-                <option value="Tuesday">Tuesday (Tue ➔ Mon)</option>
-              </select>
-              <p className="text-[11px] mt-1.5 font-medium" style={{ color: "var(--text-muted)" }}>
-                Defines your organization's standard operational weekly reporting cycle for SIR exports & executive dashboards.
-              </p>
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                className="px-6 py-2.5 rounded-xl bg-[linear-gradient(135deg,#4cd34c_0%,#0f9b00_100%)] text-[#071007] text-xs font-bold shadow-md transition hover:scale-105"
-              >
-                Save Reporting Settings
-              </button>
-            </div>
-          </form>
-        </div>
+        <CompanyReportingSettings key={companyId} sir={sirState} />
       </div>
 
       {/* SECTION 7: REUSABLE INFORMATION & TEMPLATE MIGRATION TOOL */}

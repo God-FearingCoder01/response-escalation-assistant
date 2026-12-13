@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { getDateAutoValues, resolveConditionalMappings, formatDateTimeString, sanitizeAccountNumber, toHTMLDateValue, toHTMLTimeValue } from "../services/api";
 import { processExtractableFields } from "../services/extractableFieldService";
 import Icon from "./Icon";
@@ -139,17 +139,21 @@ export default function ParameterMiniForm({
   // Which fields the form shows is decided once, when it opens, so a field does not vanish
   // from under the agent's cursor the moment its first character makes it "auto-filled".
   const [shownKeys] = useState(() => new Set(model.shownFields.map((f) => f.ph)));
-  const [nothingToAsk] = useState(() => model.shownFields.length === 0 && !initialShowHidden);
+  const autoStarted = useRef(false);
+  const [nothingToAsk, setNothingToAsk] = useState(() => model.shownFields.length === 0 && !initialShowHidden);
   const shownFields = fields.filter((f) => shownKeys.has(f.ph));
   const hiddenFields = fields.filter((f) => !shownKeys.has(f.ph) && f.visMode === "hide_if_autofilled");
   const hiddenByConfigCount = hiddenFields.length;
 
   // Nothing for the agent to fill in (and the agent did not ask to see hidden fields): copy and close.
   useEffect(() => {
-    if (!nothingToAsk) return;
+    if (!nothingToAsk || autoStarted.current) return;
+    autoStarted.current = true;
     const msg = generateMessage ? generateMessage(values || {}, template) : (template?.body || "");
-    if (msg && copyText) copyText(msg, copyToast, template?.id);
-    onClose?.();
+    Promise.resolve(copyText?.(msg, copyToast, template?.id)).then(ok => {
+      if (ok) onClose?.();
+      else setNothingToAsk(false);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -203,10 +207,9 @@ export default function ParameterMiniForm({
   const previewMsg = generateMessage ? generateMessage(values || {}, template) : (template.body || "");
   const niceName = (ph) => ph.replace(/^:/, "").replace(/_/g, " ");
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     if (missingRequired.length > 0) return;
-    if (previewMsg && copyText) copyText(previewMsg, copyToast, template.id);
-    onClose?.();
+    if (await copyText?.(previewMsg, copyToast, template.id)) onClose?.();
   };
 
   const confirmLabel = skippedFields.length > 0

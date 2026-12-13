@@ -58,7 +58,7 @@ export default function QuickAccess({
 
   const [customCategories, setCustomCategories] = useState(() => {
     try {
-      const agentKey = currentAgent?.agent_initials || "default";
+      const agentKey = `${currentAgent?.company_id}_${currentAgent?.agent_initials}`;
       const saved = localStorage.getItem(`rea_custom_private_note_categories_${agentKey}`);
       return saved ? JSON.parse(saved) : [];
     } catch {
@@ -67,7 +67,7 @@ export default function QuickAccess({
   });
   const [deletedDefaultCategories, setDeletedDefaultCategories] = useState(() => {
     try {
-      const agentKey = currentAgent?.agent_initials || "default";
+      const agentKey = `${currentAgent?.company_id}_${currentAgent?.agent_initials}`;
       const saved = localStorage.getItem(`rea_deleted_default_categories_${agentKey}`);
       return saved ? JSON.parse(saved) : [];
     } catch {
@@ -88,7 +88,7 @@ export default function QuickAccess({
 
   useEffect(() => {
     try {
-      const agentKey = currentAgent?.agent_initials || "default";
+      const agentKey = `${currentAgent?.company_id}_${currentAgent?.agent_initials}`;
       const savedCustom = localStorage.getItem(`rea_custom_private_note_categories_${agentKey}`);
       if (savedCustom) {
         setCustomCategories(JSON.parse(savedCustom));
@@ -111,11 +111,11 @@ export default function QuickAccess({
     }
 
     let parsedCfgMap = {};
-    if (quickAccessActiveTemplate?.placeholder_config) {
+    if (activeTemplate?.placeholder_config) {
       try {
-        parsedCfgMap = typeof quickAccessActiveTemplate.placeholder_config === "string"
-          ? JSON.parse(quickAccessActiveTemplate.placeholder_config)
-          : quickAccessActiveTemplate.placeholder_config;
+        parsedCfgMap = typeof activeTemplate.placeholder_config === "string"
+          ? JSON.parse(activeTemplate.placeholder_config)
+          : activeTemplate.placeholder_config;
       } catch (e) {}
     }
 
@@ -244,13 +244,13 @@ export default function QuickAccess({
     }
 
     if (createCustomCategory) {
-      await createCustomCategory(trimmed);
+      if (!(await createCustomCategory(trimmed))) return;
     }
 
     const updated = [...customCategories, trimmed];
     setCustomCategories(updated);
     try {
-      const agentKey = currentAgent?.agent_initials || "default";
+      const agentKey = `${currentAgent?.company_id}_${currentAgent?.agent_initials}`;
       localStorage.setItem(`rea_custom_private_note_categories_${agentKey}`, JSON.stringify(updated));
     } catch (e) {
       console.error("Failed to save custom category to localStorage:", e);
@@ -267,12 +267,12 @@ export default function QuickAccess({
     const isCustom = allCustomCategories.includes(catToDelete);
     if (isCustom) {
       if (deleteCustomCategory) {
-        await deleteCustomCategory(catToDelete);
+        if (await deleteCustomCategory(catToDelete) === false) return;
       }
       const updated = customCategories.filter((c) => c !== catToDelete);
       setCustomCategories(updated);
       try {
-        const agentKey = currentAgent?.agent_initials || "default";
+        const agentKey = `${currentAgent?.company_id}_${currentAgent?.agent_initials}`;
         localStorage.setItem(`rea_custom_private_note_categories_${agentKey}`, JSON.stringify(updated));
       } catch (e) {
         console.error("Failed to update custom categories in localStorage:", e);
@@ -281,7 +281,7 @@ export default function QuickAccess({
       const updated = [...deletedDefaultCategories, catToDelete];
       setDeletedDefaultCategories(updated);
       try {
-        const agentKey = currentAgent?.agent_initials || "default";
+        const agentKey = `${currentAgent?.company_id}_${currentAgent?.agent_initials}`;
         localStorage.setItem(`rea_deleted_default_categories_${agentKey}`, JSON.stringify(updated));
       } catch (e) {
         console.error("Failed to save deleted default categories:", e);
@@ -297,7 +297,7 @@ export default function QuickAccess({
   const handleRestoreDefaultCategories = () => {
     setDeletedDefaultCategories([]);
     try {
-      const agentKey = currentAgent?.agent_initials || "default";
+      const agentKey = `${currentAgent?.company_id}_${currentAgent?.agent_initials}`;
       localStorage.removeItem(`rea_deleted_default_categories_${agentKey}`);
     } catch (e) {
       console.error("Failed to clear deleted default categories:", e);
@@ -470,8 +470,8 @@ export default function QuickAccess({
   };
 
 
-  const handleCopyAction = () => {
-    copyText(generatedMsg, "Quick message copied to clipboard! 📋", activeTemplate?.id);
+  const handleCopyAction = async () => {
+    if (!(await copyText(generatedMsg, "Quick message copied to clipboard! 📋", activeTemplate?.id))) return;
     if (activeTemplate && (activeTemplate.is_private_note || activeTemplate.agent_initials || quickTab === "private_notes" || privList.some(n => n.id === activeTemplate.id))) {
       if (trackPrivateNoteUsage) {
         trackPrivateNoteUsage(activeTemplate.id);
@@ -1203,7 +1203,7 @@ export default function QuickAccess({
               return (
                 <div
                   key={t.id}
-                  onClick={() => {
+                  onClick={async () => {
                     if (isMultiSelectMode && isPrivateNote) {
                       handleToggleNoteSelection(t.id);
                     } else {
@@ -1214,9 +1214,7 @@ export default function QuickAccess({
                         return;
                       }
                       const msgToCopy = generateMessage ? generateMessage({}, t) : (t.body || "");
-                      if (msgToCopy && copyText) {
-                        copyText(msgToCopy, "Quick message copied to clipboard! 📋", t.id);
-                      }
+                      if (!(await copyText?.(msgToCopy, "Quick message copied to clipboard! 📋", t.id))) return;
                       if (isPrivateNote && trackPrivateNoteUsage) {
                         trackPrivateNoteUsage(t.id);
                       }
@@ -1907,8 +1905,8 @@ export default function QuickAccess({
                 <div className="flex justify-end pt-1">
                   <button
                     type="button"
-                    onClick={() => {
-                      if (copyText) copyText(translatedText, "Translated quick response copied to clipboard! 📋", activeTemplate?.id);
+                    onClick={async () => {
+                      if (!(await copyText?.(translatedText, "Translated quick response copied to clipboard! 📋", activeTemplate?.id))) return;
                       if (activeTemplate && (activeTemplate.is_private_note || activeTemplate.agent_initials || quickTab === "private_notes" || privList.some((n) => n.id === activeTemplate.id))) {
                         if (trackPrivateNoteUsage) {
                           trackPrivateNoteUsage(activeTemplate.id);

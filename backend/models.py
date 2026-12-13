@@ -1,3 +1,4 @@
+from sqlalchemy import Index
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -17,6 +18,7 @@ class CompanyBase(SQLModel):
 
 
 class Company(CompanyBase, table=True):
+    last_sir_number: int = Field(default=1000, nullable=False, sa_column_kwargs={"server_default": "1000"})
     id: Optional[int] = Field(default=None, primary_key=True)
     created_at: datetime = Field(default_factory=get_utc_now, nullable=False)
     updated_at: datetime = Field(default_factory=get_utc_now, nullable=False)
@@ -349,6 +351,7 @@ class ShiftIssueBase(SQLModel):
 
 
 class ShiftIssue(ShiftIssueBase, table=True):
+    __table_args__ = (Index("uq_sir_company_reference", "company_id", "reference_no", unique=True),)
     id: Optional[int] = Field(default=None, primary_key=True)
     reference_no: Optional[str] = Field(default=None, index=True)
     created_at: datetime = Field(default_factory=get_utc_now, nullable=False)

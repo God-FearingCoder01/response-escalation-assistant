@@ -4,20 +4,11 @@ import { API_BASE, getCompanyHeaders, getAdminHeaders } from "./api";
  * Fetch all global variables for a given company ID.
  */
 export async function fetchGlobalVariables(companyId = 1) {
-  try {
-    const res = await fetch(`${API_BASE}/api/global-variables?company_id=${companyId}`, {
-      headers: {
-        ...getCompanyHeaders(),
-      },
-    });
-    if (!res.ok) {
-      throw new Error(`Failed to fetch global variables (${res.status})`);
-    }
-    return await res.json();
-  } catch (err) {
-    console.warn("fetchGlobalVariables failed, returning client fallback:", err);
-    return getDefaultClientGlobalVariables(companyId);
-  }
+  const res = await fetch(`${API_BASE}/api/global-variables?company_id=${companyId}`, {
+    headers: getCompanyHeaders(),
+  });
+  if (!res.ok) throw new Error("Reusable information unavailable");
+  return res.json();
 }
 
 /**

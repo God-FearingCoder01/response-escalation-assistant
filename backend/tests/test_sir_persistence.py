@@ -82,3 +82,41 @@ def test_clearing_company_configuration_survives_reload_and_seed_sync(resource):
     with Session(engine) as session:
         sync_default_data_if_needed(session)
     assert client.get(url, headers=headers).json() == []
+
+
+def create_issue(headers):
+    result = client.post("/sir/issues", headers=headers, json={
+        "title": "Test", "description": "Connection", "time_noticed": "12:00",
+        "actions_taken": "Checked", "logged_by_initials": "SA", "logged_by_name": "Admin",
+    })
+    assert result.status_code == 200, result.text
+    return result.json()
+
+
+def test_numbers_survive_deletion_and_concurrent_submissions():
+    from concurrent.futures import ThreadPoolExecutor
+    headers = get_agent_admin_headers()
+    first = create_issue(headers)
+    second = create_issue(headers)
+    for row in [first, second]:
+        assert client.delete(f"/sir/issues/{row['id']}", headers=headers).status_code == 200
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        rows = list(pool.map(create_issue, [headers] * 4))
+    assert sorted(row["reference_no"] for row in rows) == [f"SIR-{n}" for n in range(1003, 1007)]
+    assert create_issue(make_company_headers("other"))["reference_no"] == "SIR-1001"
+
+
+def test_reporting_settings_require_admin_and_are_company_specific():
+    from base64 import b64encode
+    headers = get_agent_admin_headers()
+    logo = "data:image/png;base64," + b64encode(b"\x89PNG\r\n\x1a\ntest").decode()
+    settings = {"reporting_week_start": "Friday", "logo_url": logo}
+    url = "/sir/reporting"
+    assert client.put(url, headers=get_agent_admin_headers(1, "CW"), json=settings).status_code == 401
+    assert client.put(url, headers=headers, json=settings).status_code == 200
+    assert client.get(url, headers=headers).json() == settings
+    assert client.get(url, headers=make_company_headers("separate")).json() == {
+        "reporting_week_start": "Monday", "logo_url": None,
+    }
+    assert client.put(url, headers=headers, json={**settings, "logo_url": "invalid"}).status_code == 422
+    assert client.put(url, headers=headers, json={**settings, "logo_url": None}).json()["logo_url"] is None

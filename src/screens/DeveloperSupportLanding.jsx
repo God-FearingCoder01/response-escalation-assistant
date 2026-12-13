@@ -1,3 +1,4 @@
+import { writeClipboard } from "../utils/clipboard";
 import { useState } from "react";
 import { createSupportRequestApi } from "../services/api";
 
@@ -43,8 +44,9 @@ Thank you!`
   );
   const mailtoLink = `mailto:${developerEmail}?subject=${emailSubject}&body=${emailBody}`;
 
-  const handleCopyEmail = () => {
-    navigator.clipboard?.writeText(developerEmail);
+  const handleCopyEmail = async () => {
+    try { await writeClipboard(developerEmail); }
+    catch { setCopied(false); alert("Copy failed. Check clipboard permission and retry."); return; }
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };

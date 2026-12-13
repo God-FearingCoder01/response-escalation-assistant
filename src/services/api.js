@@ -1259,3 +1259,17 @@ export async function saveAgentUserDataApi(payload) {
   }
   return null;
 }
+
+export function fetchReportingApi() {
+  return safeFetchJson(`${API_BASE}/sir/reporting`);
+}
+
+export async function saveReportingApi(settings) {
+  const response = await fetch(`${API_BASE}/sir/reporting`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...getAdminHeaders() },
+    body: JSON.stringify(settings),
+  });
+  if (!response.ok) throw new Error(parseApiError(await response.json().catch(() => null), "Retry saving."));
+  return response.json();
+}

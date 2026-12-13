@@ -4,7 +4,6 @@ import {
   AGENT_TOKEN_KEY,
   ADMIN_TOKEN_KEY,
   ADMIN_INITIALS_KEY,
-  DEFAULT_AGENTS,
   fetchAgentsApi,
   fetchAllAgentsApi,
   createAgentApi,
@@ -28,7 +27,7 @@ function getSessionExpiryMs(token) {
 }
 
 export function useAgents({ apiStatus, showToast }) {
-  const [agents, setAgents] = useState(DEFAULT_AGENTS);
+  const [agents, setAgents] = useState([]);
   const [currentAgent, setCurrentAgent] = useState(null);
 
   const [activeScreen, setActiveScreen] = useState(() =>
@@ -101,7 +100,8 @@ export function useAgents({ apiStatus, showToast }) {
       if (!Array.isArray(data)) data = await fetchAgentsApi();
     } catch (e) {}
     if (requestId !== agentsRequestRef.current) return; // a newer load superseded this one
-    setAgents(Array.isArray(data) && data.length > 0 ? data : DEFAULT_AGENTS);
+    if (Array.isArray(data)) setAgents(data);
+    else showToast("Agent list unavailable. Check your connection and retry.");
   };
 
   useEffect(() => {
@@ -313,51 +313,12 @@ export function useAgents({ apiStatus, showToast }) {
     };
 
     try {
-      if (editAgentId) {
-        if (apiStatus !== "offline") {
-          try {
-            const updated = await updateAgentApi(editAgentId, payload);
-            setAgents((curr) => curr.map((a) => (a.id === editAgentId ? updated : a)));
-            showToast("Agent profile updated successfully! 👤");
-            handleResetAgentForm();
-            return;
-          } catch (err) {
-            if (err instanceof Error && err.message === "Failed to fetch") {
-              // Fallback to local offline mode
-            } else {
-              showToast(`Error: ${err instanceof Error ? err.message : "Agent update failed"} ⚠️`);
-              return;
-            }
-          }
-        }
-        setAgents((curr) =>
-          curr.map((a) => (a.id === editAgentId ? { ...a, ...payload } : a))
-        );
-        showToast("Agent profile updated locally 👤");
+      const saved = editAgentId ? await updateAgentApi(editAgentId, payload) : await createAgentApi(payload);
+      setAgents(curr => editAgentId ? curr.map(a => a.id === editAgentId ? saved : a) : [...curr, saved]);
+      if (!editAgentId && saved.setup_pin) {
+        window.alert(`One-time setup PIN for ${saved.agent_name}: ${saved.setup_pin}\n\nShare it privately. The agent must choose a new PIN at first sign-in.`);
       } else {
-        if (apiStatus !== "offline") {
-          try {
-            const created = await createAgentApi(payload);
-            setAgents((curr) => [...curr, created]);
-            if (created.setup_pin) {
-              window.alert(`One-time setup PIN for ${created.agent_name}: ${created.setup_pin}\n\nShare it with the agent privately. They must choose a new PIN at first sign-in.`);
-            } else {
-              showToast("New agent added successfully! 👤");
-            }
-            handleResetAgentForm();
-            return;
-          } catch (err) {
-            if (err instanceof Error && err.message === "Failed to fetch") {
-              // Fallback to local offline mode
-            } else {
-              showToast(`Error: ${err instanceof Error ? err.message : "Failed to create agent"} ⚠️`);
-              return;
-            }
-          }
-        }
-        const newAgent = { id: Date.now(), ...payload };
-        setAgents((curr) => [...curr, newAgent]);
-        showToast("New agent added locally 👤");
+        showToast(editAgentId ? "Agent profile updated" : "New agent added");
       }
       handleResetAgentForm();
     } catch (err) {
@@ -388,21 +349,7 @@ export function useAgents({ apiStatus, showToast }) {
     );
     if (!confirmed) return;
     try {
-      if (apiStatus !== "offline") {
-        try {
-          await deleteAgentApi(agentId);
-          setAgents((curr) => curr.filter((a) => a.id !== agentId));
-          showToast("Agent profile deleted 🗑️");
-          return;
-        } catch (err) {
-          if (err instanceof Error && err.message === "Failed to fetch") {
-            // Fallback to local offline mode
-          } else {
-            showToast(`Error: ${err instanceof Error ? err.message : "Failed to delete agent"} ⚠️`);
-            return;
-          }
-        }
-      }
+      await deleteAgentApi(agentId);
       setAgents((curr) => curr.filter((a) => a.id !== agentId));
       showToast("Agent profile deleted 🗑️");
     } catch (err) {
@@ -468,24 +415,8 @@ export function useAgents({ apiStatus, showToast }) {
     const payload = { is_active: newActiveState };
 
     try {
-      if (apiStatus !== "offline") {
-        try {
-          const updated = await updateAgentApi(agentId, payload);
-          setAgents((curr) => curr.map((a) => (a.id === agentId ? updated : a)));
-          showToast(newActiveState ? "Agent profile activated 🟢" : "Agent profile deactivated (hidden from Welcome) ⏸");
-          return;
-        } catch (err) {
-          if (err instanceof Error && err.message === "Failed to fetch") {
-            // Fallback to local offline mode
-          } else {
-            showToast(`Error: ${err instanceof Error ? err.message : "Failed to toggle active status"} ⚠️`);
-            return;
-          }
-        }
-      }
-      setAgents((curr) =>
-        curr.map((a) => (a.id === agentId ? { ...a, is_active: newActiveState } : a))
-      );
+      const updated = await updateAgentApi(agentId, payload);
+      setAgents((curr) => curr.map((a) => (a.id === agentId ? updated : a)));
       showToast(newActiveState ? "Agent profile activated 🟢" : "Agent profile deactivated (hidden from Welcome) ⏸");
     } catch (err) {
       alert("Failed to toggle agent active status");

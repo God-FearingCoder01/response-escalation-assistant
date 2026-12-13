@@ -1,7 +1,4 @@
 import { useState, useMemo } from "react";
-import * as XLSX from "xlsx";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import Icon from "../components/Icon";
 import EmojiText from "../components/EmojiText";
 
@@ -134,6 +131,7 @@ export default function ShiftRegisterScreen({
     setShowModal(true);
   };
 
+  const [saving, setSaving] = useState(false);
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!title.trim() || !description.trim() || !actionsTaken.trim()) return;
@@ -157,10 +155,15 @@ export default function ShiftRegisterScreen({
       next_shift_instructions: carryForward ? nextShiftInstructions.trim() || null : null,
     };
 
-    if (editIssueId) {
-      await handleUpdateIssue(editIssueId, payload);
-    } else {
-      await handleCreateIssue(payload);
+    if (saving) return;
+    setSaving(true);
+    try {
+      const saved = editIssueId
+        ? await handleUpdateIssue(editIssueId, payload)
+        : await handleCreateIssue(payload);
+      if (!saved) return;
+    } finally {
+      setSaving(false);
     }
 
     setShowModal(false);
@@ -189,7 +192,7 @@ export default function ShiftRegisterScreen({
     return { start, end };
   };
 
-  const configuredWeekStart = localStorage.getItem("REA_COMPANY_WEEK_START") || "Monday";
+  const configuredWeekStart = sirState.reporting?.reporting_week_start || "Monday";
 
   // Helper to filter issues for export according to selected period
   const getIssuesForPeriod = () => {
@@ -231,8 +234,9 @@ export default function ShiftRegisterScreen({
     }
   };
 
-  const exportExcelWorkbook = (periodIssues) => {
+  const exportExcelWorkbook = async (periodIssues) => {
     try {
+      const XLSX = await import("xlsx");
       const now = new Date();
       const currentMonthName = now.toLocaleString("default", { month: "long" });
       const currentYear = now.getFullYear();
@@ -323,8 +327,11 @@ export default function ShiftRegisterScreen({
     }
   };
 
-  const exportManagementPdf = (periodIssues) => {
+  const exportManagementPdf = async (periodIssues) => {
     try {
+      const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+        import("jspdf"), import("jspdf-autotable"),
+      ]);
       const doc = new jsPDF();
       const now = new Date();
       const currentMonthName = now.toLocaleString("default", { month: "long" });
@@ -339,12 +346,12 @@ export default function ShiftRegisterScreen({
       doc.setFillColor(15, 155, 0);
       doc.rect(0, 0, 210, 22, "F");
 
-      const savedLogo = localStorage.getItem("REA_COMPANY_LOGO") || "";
+      const savedLogo = sirState.reporting?.logo_url || "";
       let textX = 14;
 
       if (savedLogo) {
         try {
-          doc.addImage(savedLogo, "PNG", 10, 2.5, 17, 17);
+          doc.addImage(savedLogo, savedLogo.startsWith("data:image/jpeg") ? "JPEG" : "PNG", 10, 2.5, 17, 17);
           textX = 32;
         } catch (e) {
           textX = 14;
@@ -562,6 +569,12 @@ export default function ShiftRegisterScreen({
 
   return (
     <section className="max-w-7xl mx-auto space-y-6 animate-fadeIn pb-16">
+      {!loading && !sirState.issuesReady && (
+        <p role="status" className="text-sm text-amber-500">
+          Issue data is unverified. Cached records may be outdated.{" "}
+          {!sirState.offline && <button type="button" onClick={sirState.loadSirData} className="underline">Retry</button>}
+        </p>
+      )}
       {/* OPERATIONAL DASHBOARD HEADER */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-b pb-6" style={{ borderColor: "var(--panel-border)" }}>
         <div className="flex items-start gap-3.5">
@@ -602,14 +615,15 @@ export default function ShiftRegisterScreen({
 
           <button
             type="button"
-            onClick={() => setShowExportModal(true)}
+            disabled={!sirState.issuesReady || (!sirState.reporting && !sirState.reportingError)}
+            onClick={() => sirState.reportingError ? sirState.loadReporting() : setShowExportModal(true)}
             className="px-4 py-2 rounded-2xl border text-xs font-bold backdrop-blur shadow-sm transition hover:opacity-90 flex items-center gap-2 cursor-pointer"
             style={{ borderColor: "var(--field-border)", color: "var(--app-text)", backgroundColor: "var(--panel-bg)" }}
           >
             <svg className="h-4 w-4 text-[var(--text-muted)] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            <span>Export & Reports</span>
+            <span>{sirState.reportingError ? "Retry report settings" : sirState.reporting ? "Export & Reports" : "Reports unavailable"}</span>
           </button>
 
           <button
@@ -1260,7 +1274,7 @@ export default function ShiftRegisterScreen({
       )}
 
       {/* MODAL 2: REPORTING PERIOD & MULTI-FORMAT EXPORT MODAL */}
-      {showExportModal && (
+      {showExportModal && sirState.issuesReady && sirState.reporting && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn">
           <div className="w-full max-w-lg rounded-3xl border shadow-2xl p-6 space-y-6" style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)", color: "var(--app-text)" }}>
             <div className="flex items-center justify-between border-b pb-4" style={{ borderColor: "var(--field-border)" }}>
@@ -1627,10 +1641,10 @@ export default function ShiftRegisterScreen({
                   Cancel
                 </button>
                 <button
-                  type="submit"
+                  type="submit" disabled={saving}
                   className="px-6 py-2.5 rounded-xl bg-[linear-gradient(135deg,#4cd34c_0%,#0f9b00_100%)] text-[#071007] text-xs font-extrabold shadow-md transition hover:scale-105"
                 >
-                  {editIssueId ? "Save Changes" : "Save Record"}
+                  {saving ? "Saving…" : editIssueId ? "Save Changes" : "Save Record"}
                 </button>
               </div>
             </form>

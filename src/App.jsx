@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { lazy, useEffect, useState, useCallback } from "react";
 import { AGENT_KEY, AGENT_TOKEN_KEY, fetchHealthApi } from "./services/api";
 import { useTheme } from "./hooks/useTheme";
 import { useAgents } from "./hooks/useAgents";
@@ -27,15 +27,25 @@ import { processExtractableFields } from "./services/extractableFieldService";
 import WelcomeScreen from "./screens/WelcomeScreen";
 import TechEscalation from "./screens/TechEscalation";
 import CustomerReply from "./screens/CustomerReply";
-import AdminDashboard from "./screens/AdminDashboard";
+const AdminDashboard = lazy(() => import("./screens/AdminDashboard"));
 import SuggestionsHub from "./screens/SuggestionsHub";
-import QuickAccess from "./screens/QuickAccess";
-import TranslatorScreen from "./screens/TranslatorScreen";
-import AskREAScreen from "./screens/AskREAScreen";
-import ShiftRegisterScreen from "./screens/ShiftRegisterScreen";
-import TimetableScreen from "./screens/TimetableScreen";
-import MonitorScreen from "./screens/MonitorScreen";
+const QuickAccess = lazy(() => import("./screens/QuickAccess"));
+const TranslatorScreen = lazy(() => import("./screens/TranslatorScreen"));
+const AskREAScreen = lazy(() => import("./screens/AskREAScreen"));
+const ShiftRegisterScreen = lazy(() => import("./screens/ShiftRegisterScreen"));
+const TimetableScreen = lazy(() => import("./screens/TimetableScreen"));
+const MonitorScreen = lazy(() => import("./screens/MonitorScreen"));
 import DeveloperSupportLanding from "./screens/DeveloperSupportLanding";
+
+// Keep edits in memory when navigating between screens during the same sign-in.
+// These screens already return null when inactive.
+function DeferredScreen({ active, children }) {
+  const [visited, setVisited] = useState(active);
+  useEffect(() => {
+    if (active) setVisited(true);
+  }, [active]);
+  return active || visited ? children : null;
+}
 
 export default function App() {
   const { themeMode, setThemeMode, themeConfig } = useTheme();
@@ -49,7 +59,6 @@ export default function App() {
   } = useCompany();
 
   const [loading, setLoading] = useState(true);
-  const [saving] = useState(false);
   const [error, setError] = useState("");
   const [apiStatus, setApiStatus] = useState("checking");
   const [statusMessage, setStatusMessage] = useState("");
@@ -210,7 +219,7 @@ export default function App() {
   });
 
   // 3.5 Global Variables hook
-  const globalVarState = useGlobalVariables(activeCompanyId || 1, currentAgent);
+  const globalVarState = useGlobalVariables(currentAgent?.company_id || activeCompanyId || 1, currentAgent);
 
   // 4. Templates hook
   const templateState = useTemplates({
@@ -634,75 +643,77 @@ export default function App() {
           privateNotesHook={privateNotesHook}
         />
 
-        <AdminDashboard
-          companyId={activeCompanyId || 1}
-          showToast={showToast}
-          activeScreen={activeScreen}
-          currentAgent={currentAgent}
-          saving={saving}
-          templates={templates}
-          refreshTemplates={refreshTemplates}
-          exportTemplates={handleExportTemplates}
-          importTemplatesFile={handleImportTemplatesFile}
-          handleDeduplicateTemplates={handleDeduplicateTemplates}
-          handleBatchDeleteTemplates={handleBatchDeleteTemplates}
-          onGlobalVariablesChanged={globalVarState.reloadGlobalVariables}
-          editTplId={editTplId}
-          setEditTplId={setEditTplId}
-          editTplName={editTplName}
-          setEditTplName={setEditTplName}
-          editTplBody={editTplBody}
-          setEditTplBody={setEditTplBody}
-          editTplType={editTplType}
-          setEditTplType={setEditTplType}
-          editTplCat={editTplCat}
-          setEditTplCat={setEditTplCat}
-          editTplSubcat={editTplSubcat}
-          setEditTplSubcat={setEditTplSubcat}
-          placeholderConfigs={placeholderConfigs}
-          setPlaceholderConfigs={setPlaceholderConfigs}
-          handleEditTemplateClick={handleEditTemplateClick}
-          handleResetTemplateForm={handleResetTemplateForm}
-          handleCreateOrUpdateTemplate={handleCreateOrUpdateTemplate}
-          handleDeleteTemplate={handleDeleteTemplate}
-          groupedAdminCategories={groupedAdminCategories}
-          expandedAdminCats={expandedAdminCats}
-          setExpandedAdminCats={setExpandedAdminCats}
-          adminSubcatFilter={adminSubcatFilter}
-          setAdminSubcatFilter={setAdminSubcatFilter}
-          agents={agents}
-          editAgentId={editAgentId}
-          setEditAgentId={setEditAgentId}
-          editAgentFullName={editAgentFullName}
-          setEditAgentFullName={setEditAgentFullName}
-          editAgentName={editAgentName}
-          setEditAgentName={setEditAgentName}
-          editAgentInitials={editAgentInitials}
-          setEditAgentInitials={setEditAgentInitials}
-          editAgentIsAdmin={editAgentIsAdmin}
-          setEditAgentIsAdmin={setEditAgentIsAdmin}
-          setUserCustomizedInitials={setUserCustomizedInitials}
-          handleEditAgentClick={handleEditAgentClick}
-          handleResetAgentForm={handleResetAgentForm}
-          handleCreateOrUpdateAgent={handleCreateOrUpdateAgent}
-          handleDeleteAgent={handleDeleteAgent}
-          handleResetAgentPin={handleResetAgentPin}
-          handleToggleAgentActive={handleToggleAgentActive}
-          handleMoveAgent={handleMoveAgent}
-          isReordering={isReordering}
-          adminCurrentPin={adminCurrentPin}
-          setAdminCurrentPin={setAdminCurrentPin}
-          adminNewPin={adminNewPin}
-          setAdminNewPin={setAdminNewPin}
-          adminConfirmPin={adminConfirmPin}
-          setAdminConfirmPin={setAdminConfirmPin}
-          pinSuccessMsg={pinSuccessMsg}
-          setPinSuccessMsg={setPinSuccessMsg}
-          pinErrorMsg={pinErrorMsg}
-          setPinErrorMsg={setPinErrorMsg}
-          handleChangeAdminPin={handleChangeAdminPin}
-          sirState={sirState}
-        />
+        <DeferredScreen key={`admin-${currentAgent?.company_id}-${currentAgent?.id}`} active={activeScreen === "admin"}>
+          <AdminDashboard
+            companyId={activeCompanyId || 1}
+            showToast={showToast}
+            activeScreen={activeScreen}
+            currentAgent={currentAgent}
+            saving={templateState.saving}
+            templates={templates}
+            refreshTemplates={refreshTemplates}
+            exportTemplates={handleExportTemplates}
+            importTemplatesFile={handleImportTemplatesFile}
+            handleDeduplicateTemplates={handleDeduplicateTemplates}
+            handleBatchDeleteTemplates={handleBatchDeleteTemplates}
+            onGlobalVariablesChanged={globalVarState.reloadGlobalVariables}
+            editTplId={editTplId}
+            setEditTplId={setEditTplId}
+            editTplName={editTplName}
+            setEditTplName={setEditTplName}
+            editTplBody={editTplBody}
+            setEditTplBody={setEditTplBody}
+            editTplType={editTplType}
+            setEditTplType={setEditTplType}
+            editTplCat={editTplCat}
+            setEditTplCat={setEditTplCat}
+            editTplSubcat={editTplSubcat}
+            setEditTplSubcat={setEditTplSubcat}
+            placeholderConfigs={placeholderConfigs}
+            setPlaceholderConfigs={setPlaceholderConfigs}
+            handleEditTemplateClick={handleEditTemplateClick}
+            handleResetTemplateForm={handleResetTemplateForm}
+            handleCreateOrUpdateTemplate={handleCreateOrUpdateTemplate}
+            handleDeleteTemplate={handleDeleteTemplate}
+            groupedAdminCategories={groupedAdminCategories}
+            expandedAdminCats={expandedAdminCats}
+            setExpandedAdminCats={setExpandedAdminCats}
+            adminSubcatFilter={adminSubcatFilter}
+            setAdminSubcatFilter={setAdminSubcatFilter}
+            agents={agents}
+            editAgentId={editAgentId}
+            setEditAgentId={setEditAgentId}
+            editAgentFullName={editAgentFullName}
+            setEditAgentFullName={setEditAgentFullName}
+            editAgentName={editAgentName}
+            setEditAgentName={setEditAgentName}
+            editAgentInitials={editAgentInitials}
+            setEditAgentInitials={setEditAgentInitials}
+            editAgentIsAdmin={editAgentIsAdmin}
+            setEditAgentIsAdmin={setEditAgentIsAdmin}
+            setUserCustomizedInitials={setUserCustomizedInitials}
+            handleEditAgentClick={handleEditAgentClick}
+            handleResetAgentForm={handleResetAgentForm}
+            handleCreateOrUpdateAgent={handleCreateOrUpdateAgent}
+            handleDeleteAgent={handleDeleteAgent}
+            handleResetAgentPin={handleResetAgentPin}
+            handleToggleAgentActive={handleToggleAgentActive}
+            handleMoveAgent={handleMoveAgent}
+            isReordering={isReordering}
+            adminCurrentPin={adminCurrentPin}
+            setAdminCurrentPin={setAdminCurrentPin}
+            adminNewPin={adminNewPin}
+            setAdminNewPin={setAdminNewPin}
+            adminConfirmPin={adminConfirmPin}
+            setAdminConfirmPin={setAdminConfirmPin}
+            pinSuccessMsg={pinSuccessMsg}
+            setPinSuccessMsg={setPinSuccessMsg}
+            pinErrorMsg={pinErrorMsg}
+            setPinErrorMsg={setPinErrorMsg}
+            handleChangeAdminPin={handleChangeAdminPin}
+            sirState={sirState}
+          />
+        </DeferredScreen>
 
         <SuggestionsHub
           activeScreen={activeScreen}
@@ -728,33 +739,35 @@ export default function App() {
           privateNotesHook={privateNotesHook}
         />
 
-        <QuickAccess
-          activeScreen={activeScreen}
-          currentAgent={currentAgent}
-          quickTab={quickTab}
-          setQuickTab={setQuickTab}
-          favoriteTemplates={favoriteTemplates}
-          mostUsedTemplates={mostUsedTemplates}
-          recentlyUsedTemplates={recentlyUsedTemplates}
-          templates={templates}
-          setSelectedQuickId={setSelectedQuickId}
-          activeTemplate={activeTemplate}
-          toggleFavorite={toggleFavorite}
-          moveFavorite={moveFavorite}
-          favoriteIds={favoriteIds}
-          usageCounts={usageCounts}
-          placeholders={placeholders}
-          values={values}
-          setValues={setValues}
-          generatedMsg={generatedMsg}
-          generateMessage={generateMessage}
-          copyText={copyText}
-          privateNotesHook={privateNotesHook}
-          replyChannel={replyChannel}
-          setReplyChannel={setReplyChannel}
-          translatorState={translatorState}
-          showToast={showToast}
-        />
+        <DeferredScreen key={`quick_access-${currentAgent?.company_id}-${currentAgent?.id}`} active={activeScreen === "quick_access"}>
+          <QuickAccess
+            activeScreen={activeScreen}
+            currentAgent={currentAgent}
+            quickTab={quickTab}
+            setQuickTab={setQuickTab}
+            favoriteTemplates={favoriteTemplates}
+            mostUsedTemplates={mostUsedTemplates}
+            recentlyUsedTemplates={recentlyUsedTemplates}
+            templates={templates}
+            setSelectedQuickId={setSelectedQuickId}
+            activeTemplate={activeTemplate}
+            toggleFavorite={toggleFavorite}
+            moveFavorite={moveFavorite}
+            favoriteIds={favoriteIds}
+            usageCounts={usageCounts}
+            placeholders={placeholders}
+            values={values}
+            setValues={setValues}
+            generatedMsg={generatedMsg}
+            generateMessage={generateMessage}
+            copyText={copyText}
+            privateNotesHook={privateNotesHook}
+            replyChannel={replyChannel}
+            setReplyChannel={setReplyChannel}
+            translatorState={translatorState}
+            showToast={showToast}
+          />
+        </DeferredScreen>
 
         {activeScreen === "translator" && (
           <TranslatorScreen
@@ -773,15 +786,17 @@ export default function App() {
           />
         )}
 
-        {activeScreen === "shift_register" && (
+        <DeferredScreen key={`shift_register-${currentAgent?.company_id}-${currentAgent?.id}`} active={activeScreen === "shift_register"}>
           <ShiftRegisterScreen
             activeScreen={activeScreen}
             currentAgent={currentAgent}
             sirState={sirState}
           />
-        )}
+        </DeferredScreen>
 
-        <TimetableScreen activeScreen={activeScreen} currentAgent={currentAgent} />
+        <DeferredScreen key={`timetable-${currentAgent?.company_id}-${currentAgent?.id}`} active={activeScreen === "timetable"}>
+          <TimetableScreen activeScreen={activeScreen} currentAgent={currentAgent} />
+        </DeferredScreen>
       </div>
 
       <Toast toast={toast} onClose={() => setToast?.({ show: false, message: "" })} />

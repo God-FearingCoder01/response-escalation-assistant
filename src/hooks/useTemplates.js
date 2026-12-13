@@ -1,6 +1,6 @@
-import { useState, useEffect, useMemo } from "react";
+import { validParameter } from "../utils/clipboard";
+import { useState, useEffect, useMemo, useRef } from "react";
 import {
-  DEFAULT_TEMPLATES,
   fetchTemplatesApi,
   createTemplateApi,
   updateTemplateApi,
@@ -18,7 +18,7 @@ import { sortTemplatesBySearchRelevance, sortTemplatesByLastUsed } from "../util
 
 
 export function useTemplates({ apiStatus, activeScreen, currentAgent, favoriteIds, usageCounts, recentlyUsed, showToast, privateNotes = [], globalVariables = [] }) {
-  const [templates, setTemplates] = useState(DEFAULT_TEMPLATES);
+  const [templates, setTemplates] = useState([]);
 
   // Combined list of system templates and agent private notes
   const combinedTemplates = useMemo(() => {
@@ -52,20 +52,55 @@ export function useTemplates({ apiStatus, activeScreen, currentAgent, favoriteId
   const [editTplSubcat, setEditTplSubcat] = useState("");
   const [placeholderConfigs, setPlaceholderConfigs] = useState({});
 
+  const requestId = useRef(0);
+  const [saving, setSaving] = useState(false);
+  const session = currentAgent && JSON.stringify([currentAgent.company_id, currentAgent.id, currentAgent.agent_initials]);
   const refreshTemplates = async () => {
-    try {
-      const data = await fetchTemplatesApi();
-      if (Array.isArray(data) && data.length > 0) {
-        setTemplates(data);
-        return;
-      }
-    } catch (e) {}
-    setTemplates(DEFAULT_TEMPLATES);
+    if (!session || apiStatus !== "online") return false;
+    const request = ++requestId.current;
+    const rows = await fetchTemplatesApi().catch(() => null);
+    if (request !== requestId.current) return false;
+    if (!Array.isArray(rows)) {
+      showToast("Template refresh failed. Please retry.");
+      return false;
+    }
+    setTemplates(rows);
+    return true;
   };
 
   useEffect(() => {
+    setTemplates([]);
+    handleResetTemplateForm();
+  }, [session]);
+
+  useEffect(() => {
     refreshTemplates();
-  }, [apiStatus, currentAgent?.agent_initials]);
+    return () => { requestId.current += 1; };
+  }, [session, apiStatus]);
+
+  // Discard responses from a previous company or a superseded read.
+  const changeTemplates = async (operation, apply, message) => {
+    if (!session || apiStatus !== "online") {
+      showToast("Offline. Reconnect and retry. No changes saved.");
+      return false;
+    }
+    if (saving) return false;
+    setSaving(true);
+    const request = ++requestId.current;
+    try {
+      const result = await operation();
+      if (request !== requestId.current) return false;
+      if (apply) apply(result);
+      else if (!(await refreshTemplates())) return false;
+      showToast(typeof message === "function" ? message(result) : message);
+      return true;
+    } catch (err) {
+      showToast("Change not confirmed. " + (err.message || "Refresh and retry."));
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
 
   // Reset template selections and search filters when active agent changes
   useEffect(() => {
@@ -255,6 +290,7 @@ export function useTemplates({ apiStatus, activeScreen, currentAgent, favoriteId
       time_unit: "hour(s)",
       time_units_list: "hour(s)",
       ...dateAuto,
+      date: `${dateAuto.year}-${dateAuto.month_number}-${dateAuto.day}`,
     };
 
     // Parse custom placeholder_config if present
@@ -294,7 +330,8 @@ export function useTemplates({ apiStatus, activeScreen, currentAgent, favoriteId
     }
 
     // Resolve conditional mappings (e.g. {animal?} -> {:game})
-    const { resolvedValues, silencedTargetKeys } = resolveConditionalMappings(placeholders, parsedConfig, values);
+    const templateKeys = Array.from(tpl.body.matchAll(/\{([^}]+)\}/g), match => match[1]);
+    const { resolvedValues, silencedTargetKeys } = resolveConditionalMappings(templateKeys, parsedConfig, values);
 
     let hadBlankSpaceDefault = false;
     const allKeys = new Set([...Object.keys(autoMap), ...Object.keys(customConfigAutoMap), ...Object.keys(resolvedValues)]);
@@ -331,7 +368,7 @@ export function useTemplates({ apiStatus, activeScreen, currentAgent, favoriteId
       if (isSilencedKey || isBlankSpaceDefault) {
         if (isBlankSpaceDefault) hadBlankSpaceDefault = true;
         out = out.split(`{${key}}`).join("");
-      } else {
+      } else if (String(formattedVal ?? "").trim() && validParameter(rawVal, ctrlType)) {
         out = out.split(`{${key}}`).join(formattedVal);
       }
     }
@@ -416,98 +453,19 @@ export function useTemplates({ apiStatus, activeScreen, currentAgent, favoriteId
       placeholder_config: Object.keys(placeholderConfigs).length > 0 ? JSON.stringify(placeholderConfigs) : null,
     };
 
-    try {
-      if (editTplId) {
-        if (apiStatus !== "offline") {
-          try {
-            const updated = await updateTemplateApi(editTplId, payload);
-            setTemplates((curr) => curr.map((t) => (t.id === editTplId ? updated : t)));
-            showToast("Template updated successfully! 📝");
-            handleResetTemplateForm();
-            return;
-          } catch (err) {
-            const errMsg = err instanceof Error ? err.message : "";
-            if (errMsg.includes("Template not found") || errMsg.includes("404")) {
-              try {
-                const created = await createTemplateApi(payload);
-                setTemplates((curr) => curr.map((t) => (t.id === editTplId ? created : t)));
-                showToast("Template saved successfully! 📝");
-                handleResetTemplateForm();
-                return;
-              } catch (createErr) {
-                showToast(`Error: ${createErr instanceof Error ? createErr.message : "Failed to save template"} ⚠️`);
-                return;
-              }
-            }
-            if (errMsg.toLowerCase().includes("fetch") || errMsg.toLowerCase().includes("networkerror")) {
-              // Fallback to local offline mode below
-            } else {
-              showToast(`Error: ${errMsg || "Template update failed"} ⚠️`);
-              return;
-            }
-          }
-        }
-        setTemplates((curr) =>
-          curr.map((t) => (t.id === editTplId ? { ...t, ...payload } : t))
-        );
-        showToast("Template updated locally 📝");
-      } else {
-        if (apiStatus !== "offline") {
-          try {
-            const created = await createTemplateApi(payload);
-            setTemplates((curr) => [created, ...curr]);
-            showToast("New template created! 📝");
-            handleResetTemplateForm();
-            return;
-          } catch (err) {
-            const errMsg = err instanceof Error ? err.message : "";
-            if (errMsg.toLowerCase().includes("fetch") || errMsg.toLowerCase().includes("networkerror")) {
-              // Fallback to local offline mode below
-            } else {
-              showToast(`Error: ${errMsg || "Failed to create template"} ⚠️`);
-              return;
-            }
-          }
-        }
-        const newTpl = { id: Date.now(), ...payload };
-        setTemplates((curr) => [newTpl, ...curr]);
-        showToast("New template created locally 📝");
-      }
-      handleResetTemplateForm();
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "Template action failed");
-    }
+    const saved = await changeTemplates(
+      () => editTplId ? updateTemplateApi(editTplId, payload) : createTemplateApi(payload),
+      row => setTemplates(curr => editTplId ? curr.map(t => t.id === editTplId ? row : t) : [row, ...curr]),
+      editTplId ? "Template updated" : "Template created"
+    );
+    if (saved) handleResetTemplateForm();
+    return saved;
   };
 
   const handleDeleteTemplate = async (templateId) => {
-    if (!window.confirm("Are you sure you want to delete this template?")) return;
-    try {
-      if (apiStatus !== "offline") {
-        try {
-          await deleteTemplateApi(templateId);
-          setTemplates((curr) => curr.filter((t) => t.id !== templateId));
-          showToast("Template deleted 🗑️");
-          return;
-        } catch (err) {
-          const errMsg = err instanceof Error ? err.message : "";
-          if (errMsg.includes("Template not found") || errMsg.includes("404")) {
-            setTemplates((curr) => curr.filter((t) => t.id !== templateId));
-            showToast("Template deleted 🗑️");
-            return;
-          }
-          if (errMsg.toLowerCase().includes("fetch") || errMsg.toLowerCase().includes("networkerror")) {
-            // Fallback to local offline mode below
-          } else {
-            showToast(`Error: ${errMsg || "Failed to delete template"} ⚠️`);
-            return;
-          }
-        }
-      }
-      setTemplates((curr) => curr.filter((t) => t.id !== templateId));
-      showToast("Template deleted 🗑️");
-    } catch (err) {
-      alert("Failed to delete template");
-    }
+    if (!window.confirm("Are you sure you want to delete this template?")) return false;
+    return changeTemplates(() => deleteTemplateApi(templateId),
+      () => setTemplates(curr => curr.filter(t => t.id !== templateId)), "Template deleted");
   };
 
   const handleExportTemplates = () => {
@@ -532,83 +490,25 @@ export function useTemplates({ apiStatus, activeScreen, currentAgent, favoriteId
         alert("Invalid JSON format. Expected array of template objects.");
         return;
       }
-      if (apiStatus !== "offline") {
-        try {
-          const res = await importTemplatesApi(importedData);
-          setTemplates(res);
-          showToast("Template library imported successfully! 📥");
-          return;
-        } catch (err) {
-          if (err instanceof Error && err.message === "Failed to fetch") {
-            // Fallback to local offline mode
-          } else {
-            showToast(`Error: ${err instanceof Error ? err.message : "Import failed"} ⚠️`);
-            return;
-          }
-        }
-      }
-      setTemplates(importedData);
-      showToast("Template library imported locally 📥");
-    } catch (err) {
+      return await changeTemplates(() => importTemplatesApi(importedData), null, result => result.message);
+    } catch {
       alert("Failed to parse JSON file");
+    } finally {
+      e.target.value = "";
     }
   };
 
-  const handleDeduplicateTemplates = async () => {
-    try {
-      const res = await deduplicateTemplatesApi();
-      const count = res?.removed_count ?? 0;
-      await refreshTemplates();
-      showToast(`Template library deduplicated (${count} duplicate(s) removed)! 🧹`);
-    } catch (err) {
-      // Fallback to local memory deduplication if backend API fails or offline
-      const seenBodies = new Set();
-      const seenNameEmptyBodies = new Set();
-      const deduplicated = [];
+  const handleDeduplicateTemplates = () => changeTemplates(
+    deduplicateTemplatesApi, null, result => `Removed ${result.removed_count} duplicates`
+  );
 
-      templates.forEach((t) => {
-        const bodyKey = (t.body || "").replace(/\r\n/g, "\n").trim();
-        const nameKey = (t.name || "").trim().toLowerCase();
-
-        if (bodyKey) {
-          if (!seenBodies.has(bodyKey)) {
-            seenBodies.add(bodyKey);
-            deduplicated.push(t);
-          }
-        } else if (nameKey) {
-          if (!seenNameEmptyBodies.has(nameKey)) {
-            seenNameEmptyBodies.add(nameKey);
-            deduplicated.push(t);
-          }
-        } else {
-          deduplicated.push(t);
-        }
-      });
-      const localRemoved = templates.length - deduplicated.length;
-      setTemplates(deduplicated);
-      showToast(`Template library deduplicated locally (${localRemoved} duplicate(s) removed)! 🧹`);
-    }
-  };
-
-  const handleBatchDeleteTemplates = async (idsToDelete) => {
-    if (!idsToDelete || idsToDelete.length === 0) return;
-    try {
-      await batchDeleteTemplatesApi(idsToDelete);
-      await refreshTemplates();
-      showToast(`Batch deleted ${idsToDelete.length} template(s) 🗑️`);
-    } catch (err) {
-      try {
-        await Promise.all(idsToDelete.map((id) => deleteTemplateApi(id)));
-        await refreshTemplates();
-        showToast(`Batch deleted ${idsToDelete.length} template(s) 🗑️`);
-      } catch (innerErr) {
-        setTemplates((prev) => prev.filter((t) => !idsToDelete.includes(t.id)));
-        showToast(`Batch deleted ${idsToDelete.length} template(s) locally 🗑️`);
-      }
-    }
+  const handleBatchDeleteTemplates = async (ids) => {
+    if (!ids?.length) return false;
+    return changeTemplates(() => batchDeleteTemplatesApi(ids), null, result => result.message);
   };
 
   return {
+    saving,
     templates,
     setTemplates,
     refreshTemplates,
