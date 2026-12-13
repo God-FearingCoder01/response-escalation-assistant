@@ -182,10 +182,11 @@ def create_sir_issue(
         now = datetime.now(timezone.utc)
         
         # The company row serializes concurrent writers in the issue transaction.
+        counter = Company.__table__.c.last_sir_number
         number = session.execute(
-            update(Company).where(Company.id == cid)
-            .values(last_sir_number=Company.last_sir_number + 1)
-            .returning(Company.last_sir_number)
+            update(Company.__table__).where(Company.id == cid)
+            .values(last_sir_number=counter + 1)
+            .returning(counter)
         ).scalar_one()
         ref_no = f"SIR-{number}"
 

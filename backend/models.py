@@ -1,4 +1,4 @@
-from sqlalchemy import Index
+from sqlalchemy import Column, Index, Integer
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -18,7 +18,10 @@ class CompanyBase(SQLModel):
 
 
 class Company(CompanyBase, table=True):
-    last_sir_number: int = Field(default=1000, nullable=False, sa_column_kwargs={"server_default": "1000"})
+    # The counter belongs to issue allocation only. Normal company queries must
+    # also work while a deployment is awaiting the SIR migration.
+    __table_args__ = (Column("last_sir_number", Integer, nullable=False, server_default="1000"),)
+    __mapper_args__ = {"exclude_properties": ["last_sir_number"]}
     id: Optional[int] = Field(default=None, primary_key=True)
     created_at: datetime = Field(default_factory=get_utc_now, nullable=False)
     updated_at: datetime = Field(default_factory=get_utc_now, nullable=False)

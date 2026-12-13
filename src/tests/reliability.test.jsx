@@ -156,13 +156,45 @@ it("loads the company sign-in screen without fetching protected SIR data", async
   const fetch = vi.fn(async url => {
     if (url.endsWith("/agents")) return response([{ ...currentAgent, company_id: 1, agent_name: "Test Agent", is_active: true }]);
     if (url.endsWith("/health")) return response({ status: "ok" });
-    return response([{ id: 1, name: "Default", slug: "default", is_active: true }]);
+    return response({ id: 1, name: "Default", slug: "default", is_active: true });
   });
   vi.stubGlobal("fetch", fetch);
   try {
     render(<App />);
     await screen.findByText(/Test Agent/);
     expect(fetch.mock.calls.some(([url]) => url.includes("/sir/"))).toBe(false);
+  } finally {
+    window.history.replaceState(null, "", "/");
+  }
+});
+
+it("looks up WinBucks directly without requesting the super admin list", async () => {
+  const { useCompany } = await import("../hooks/useCompany");
+  window.history.replaceState(null, "", "/winbucks");
+  const fetch = vi.fn(async () => response({ id: 7, name: "WinBucks", slug: "winbucks", is_active: true }));
+  vi.stubGlobal("fetch", fetch);
+  try {
+    const { result } = renderHook(useCompany);
+    await waitFor(() => expect(result.current.activeCompanyId).toBe(7));
+    expect(fetch.mock.calls.map(([url]) => new URL(url).pathname)).toEqual(["/companies/by-slug/winbucks"]);
+  } finally {
+    window.history.replaceState(null, "", "/");
+  }
+});
+
+it("never substitutes a Default organization when the monitor lookup fails", async () => {
+  const { useCompany } = await import("../hooks/useCompany");
+  window.history.replaceState(null, "", "/monitor");
+  const fetch = vi.fn(async () => new Response("Unavailable", { status: 500 }));
+  vi.stubGlobal("fetch", fetch);
+  try {
+    const { result } = renderHook(useCompany);
+    await act(async () => { await result.current.reloadCompanies(); });
+    expect(result.current.companyStatus).toBe("error");
+    expect(result.current.companies).toEqual([]);
+    fetch.mockResolvedValueOnce(response([{ id: 7, name: "WinBucks", slug: "winbucks" }]));
+    await act(async () => { await result.current.reloadCompanies(); });
+    expect(result.current.activeCompany.name).toBe("WinBucks");
   } finally {
     window.history.replaceState(null, "", "/");
   }
