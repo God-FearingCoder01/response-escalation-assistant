@@ -5,6 +5,7 @@ from sqlmodel import SQLModel, Session, select
 from backend.main import app, engine, Agent, sync_default_data_if_needed
 from backend.models import (
     AgentUserData,
+    Company,
     Favorite,
     PrivateNote,
     PrivateNoteCategory,
@@ -96,6 +97,9 @@ def test_delete_agent_leaves_other_companies_data_untouched():
     headers = get_agent_admin_headers()
     agent_id = _create_agent(headers, "ZZ", "Zed")
     _seed_personal_data("ZZ", company_id=1)
+    with Session(engine) as session:
+        session.add(Company(id=2, name="Other Company", slug="other-company"))
+        session.commit()
     _seed_personal_data("ZZ", company_id=2)
 
     assert client.delete(f"/agents/{agent_id}", headers=headers).status_code == 200
