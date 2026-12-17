@@ -1,3 +1,5 @@
+import DraftNotice from "../components/DraftNotice";
+import { useDraft } from "../hooks/useDraft";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { getDateAutoValues, resolveConditionalMappings, formatDateTimeString, sanitizeAccountNumber, toHTMLDateValue, toHTMLTimeValue } from "../services/api";
 import { processExtractableFields } from "../services/extractableFieldService";
@@ -397,6 +399,14 @@ export default function QuickAccess({
     return filteredTabTemplates.every((t) => getTypeKey(t) === firstType);
   }, [filteredTabTemplates]);
 
+  const draft = useDraft(currentAgent, showCreateNote ? "note:" + (editingNote?.id ?? "new") : null,
+    { newNoteName, newNoteBody, newNoteType, newNoteCategory }, saved => {
+      setNewNoteName(saved.newNoteName);
+      setNewNoteBody(saved.newNoteBody);
+      setNewNoteType(saved.newNoteType);
+      setNewNoteCategory(saved.newNoteCategory);
+    });
+
   const handleStartCreateNote = () => {
     setEditingNote(null);
     setNewNoteName("");
@@ -444,7 +454,8 @@ export default function QuickAccess({
           category_type: newNoteType,
           category: cat,
         });
-        if (updated && setSelectedQuickId) {
+        if (!updated) return;
+        if (setSelectedQuickId) {
           setSelectedQuickId(updated.id);
         }
       } else if (createPrivateNote) {
@@ -454,10 +465,12 @@ export default function QuickAccess({
           category_type: newNoteType,
           category: cat,
         });
-        if (created && setSelectedQuickId) {
+        if (!created) return;
+        if (setSelectedQuickId) {
           setSelectedQuickId(created.id);
         }
-      }
+      } else return;
+      draft.discard();
       setEditingNote(null);
       setNewNoteName("");
       setNewNoteBody("");
@@ -759,6 +772,8 @@ export default function QuickAccess({
         {/* Create / Edit Private Note Form */}
         {showCreateNote && (
           <form ref={noteFormRef} onSubmit={handleSavePrivateNote} className="scroll-mt-4 p-4 rounded-2xl border bg-[var(--field-bg)] space-y-3 shadow-md" style={{ borderColor: "#4cd34c" }}>
+            <DraftNotice draft={draft} />
+            <fieldset className="contents" disabled={draft.status === "pending"}>
             <div className="font-bold text-xs text-[#4cd34c] flex items-center justify-between">
               <span className="flex items-center gap-1.5">
                 {editingNote ? (<><Icon src="/edit.png" fallback="✏️" className="h-4 w-4" /> Edit Private Agent Template</>) : (
@@ -871,6 +886,7 @@ export default function QuickAccess({
                 type="button"
                 onClick={() => {
                   setShowCreateNote(false);
+                  draft.discard();
                   setEditingNote(null);
                 }}
                 className="px-3 py-1.5 rounded-xl border text-xs font-semibold hover:bg-[var(--neutral-bg)]"
@@ -886,6 +902,7 @@ export default function QuickAccess({
                 {creatingNote ? "Saving..." : (editingNote ? "Update Private Note" : "Save Private Note")}
               </button>
             </div>
+            </fieldset>
           </form>
         )}
 
@@ -1140,8 +1157,8 @@ export default function QuickAccess({
                       key={t.id}
                       onClick={() => {
                         setSelectedQuickId(t.id);
+                        if (activeTemplate?.id === t.id) setValues({});
                         if (usesMiniForm(t) && t.body && /\{[^}]+\}/.test(t.body)) {
-                          setValues({});
                           setParamForm({ templateId: t.id, showHidden: false });
                           return;
                         }
@@ -1208,8 +1225,8 @@ export default function QuickAccess({
                       handleToggleNoteSelection(t.id);
                     } else {
                       setSelectedQuickId(t.id);
+                      if (activeTemplate?.id === t.id) setValues({});
                       if (usesMiniForm(t) && t.body && /\{[^}]+\}/.test(t.body)) {
-                        setValues({});
                         setParamForm({ templateId: t.id, showHidden: false });
                         return;
                       }

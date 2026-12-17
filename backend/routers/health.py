@@ -2,7 +2,7 @@ import logging
 
 from fastapi import APIRouter, HTTPException
 
-from backend.database import get_database_health
+from backend.database import get_database_health, sir_schema_ready
 
 router = APIRouter(tags=["Health"])
 logger = logging.getLogger("rea_health")
@@ -31,11 +31,13 @@ def health_check():
                 ),
             },
         )
+    sir_ready = sir_schema_ready()
     return {
+        "sir_ready": sir_ready,
         "status": "ok",
         "database": "connected",
         "is_postgres": health.get("is_postgres", False),
         "driver": health.get("driver"),
-        "message": "Backend is ready",
+        "message": "Backend is ready" if sir_ready else "SIR unavailable. Check database migrations.",
     }
 

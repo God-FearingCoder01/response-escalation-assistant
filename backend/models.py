@@ -354,6 +354,8 @@ class ShiftIssueBase(SQLModel):
 
 
 class ShiftIssue(ShiftIssueBase, table=True):
+    version: int = Field(default=1, nullable=False, sa_column_kwargs={"server_default": "1"})
+    resolved_at: Optional[datetime] = None
     __table_args__ = (Index("uq_sir_company_reference", "company_id", "reference_no", unique=True),)
     id: Optional[int] = Field(default=None, primary_key=True)
     reference_no: Optional[str] = Field(default=None, index=True)
@@ -366,6 +368,8 @@ class ShiftIssueCreate(ShiftIssueBase):
 
 
 class ShiftIssueUpdate(SQLModel):
+    version: Optional[int] = Field(default=None, ge=1)
+    shift_name: Optional[str] = None
     title: Optional[str] = None
     time_noticed: Optional[str] = None
     description: Optional[str] = None
@@ -379,6 +383,8 @@ class ShiftIssueUpdate(SQLModel):
 
 
 class ShiftIssueRead(ShiftIssueBase):
+    version: int
+    resolved_at: Optional[datetime] = None
     id: int
     reference_no: str
     created_at: datetime

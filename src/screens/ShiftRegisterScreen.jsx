@@ -2,27 +2,11 @@ import { useState, useMemo } from "react";
 import Icon from "../components/Icon";
 import EmojiText from "../components/EmojiText";
 
-// Utility helpers for issue age and shifts affected calculation
-function calculateIssueAge(createdAt) {
-  if (!createdAt) return "N/A";
-  const diffMs = Date.now() - new Date(createdAt).getTime();
-  if (diffMs < 0) return "Just now";
-  const diffMins = Math.floor(diffMs / (1000 * 60));
-  if (diffMins < 60) return `${diffMins}m`;
-  const diffHours = Math.floor(diffMins / 60);
-  const remMins = diffMins % 60;
-  if (diffHours < 24) return `${diffHours}h ${remMins > 0 ? `${remMins}m` : ""}`.trim();
-  const diffDays = Math.floor(diffHours / 24);
-  const remHours = diffHours % 24;
-  return `${diffDays}d ${remHours > 0 ? `${remHours}h` : ""}`.trim();
-}
-
-function calculateShiftsAffected(issue) {
-  if (!issue.created_at) return 1;
-  const diffHours = (Date.now() - new Date(issue.created_at).getTime()) / (1000 * 3600);
-  const shiftCount = Math.max(1, Math.ceil(diffHours / 8));
-  return issue.carry_forward ? Math.max(2, shiftCount) : shiftCount;
-}
+import RegisterSync from "../components/RegisterSync";
+import IssueConflict from "../components/IssueConflict";
+import DraftNotice from "../components/DraftNotice";
+import { useDraft } from "../hooks/useDraft";
+import { calculateIssueAge, shiftsAffected } from "../utils/shiftDuration";
 
 export default function ShiftRegisterScreen({
   activeScreen,
@@ -42,6 +26,7 @@ export default function ShiftRegisterScreen({
     handleDeleteIssue,
   } = sirState || {};
 
+  const calculateShiftsAffected = issue => shiftsAffected(issue, shifts);
   const currentShiftName = activeShiftName || getCurrentActiveShift();
 
   // Search, filter, and tab states
@@ -80,8 +65,31 @@ export default function ShiftRegisterScreen({
   const [customEndDate, setCustomEndDate] = useState(new Date().toISOString().slice(0, 10));
   const [exportFormat, setExportFormat] = useState("excel"); // "excel", "pdf", "csv"
 
+  const [editVersion, setEditVersion] = useState(null);
+  const latest = editIssueId ? issues.find(issue => issue.id === editIssueId) : null;
+  const conflict = Boolean(editIssueId && sirState.issuesReady && latest?.version !== editVersion);
+  const draft = useDraft(currentAgent, showModal ? `issue:${editIssueId ?? "new"}` : null, {
+    title, description, selectedShiftForIssue, timeNoticed, actionsTaken, customerResponse, status,
+    escalatedToSelect, escalatedToCustom, additionalNotes, carryForward, nextShiftInstructions, editVersion,
+  }, saved => {
+    setTitle(saved.title);
+    setDescription(saved.description);
+    setSelectedShiftForIssue(saved.selectedShiftForIssue);
+    setTimeNoticed(saved.timeNoticed);
+    setActionsTaken(saved.actionsTaken);
+    setCustomerResponse(saved.customerResponse);
+    setStatus(saved.status);
+    setEscalatedToSelect(saved.escalatedToSelect);
+    setEscalatedToCustom(saved.escalatedToCustom);
+    setAdditionalNotes(saved.additionalNotes);
+    setCarryForward(saved.carryForward);
+    setNextShiftInstructions(saved.nextShiftInstructions);
+    setEditVersion(saved.editVersion);
+  });
+
   const resetForm = () => {
     setEditIssueId(null);
+    setEditVersion(null);
     setTitle("");
     setSelectedShiftForIssue(currentShiftName);
     const now = new Date();
@@ -105,6 +113,7 @@ export default function ShiftRegisterScreen({
 
   const handleOpenEditModal = (issue) => {
     setEditIssueId(issue.id);
+    setEditVersion(issue.version);
     setTitle(issue.title || "");
     setSelectedShiftForIssue(issue.shift_name || currentShiftName);
     setTimeNoticed(issue.time_noticed || "");
@@ -155,17 +164,18 @@ export default function ShiftRegisterScreen({
       next_shift_instructions: carryForward ? nextShiftInstructions.trim() || null : null,
     };
 
-    if (saving) return;
+    if (saving || conflict || draft.status === "pending") return;
     setSaving(true);
     try {
       const saved = editIssueId
-        ? await handleUpdateIssue(editIssueId, payload)
+        ? await handleUpdateIssue(editIssueId, { ...payload, version: editVersion })
         : await handleCreateIssue(payload);
       if (!saved) return;
     } finally {
       setSaving(false);
     }
 
+    draft.discard();
     setShowModal(false);
     resetForm();
   };
@@ -272,7 +282,7 @@ export default function ShiftRegisterScreen({
         "Status": item.status,
         "Shift": item.shift_name || "N/A",
         "Time Noticed": item.time_noticed,
-        "Issue Age": calculateIssueAge(item.created_at),
+        "Issue Age": calculateIssueAge(item),
         "Shifts Affected": calculateShiftsAffected(item),
         "Description": item.description,
         "Actions Taken": item.actions_taken,
@@ -306,7 +316,7 @@ export default function ShiftRegisterScreen({
           "Title": item.title,
           "Status": item.status,
           "Shift": item.shift_name || "N/A",
-          "Issue Age": calculateIssueAge(item.created_at),
+          "Issue Age": calculateIssueAge(item),
           "Shifts Affected": calculateShiftsAffected(item),
           "Next Shift Instructions": item.next_shift_instructions || "",
           "Escalated To": item.escalated_to || "None",
@@ -391,7 +401,7 @@ export default function ShiftRegisterScreen({
           i.reference_no || `#SIR-${i.id}`,
           i.title,
           i.shift_name || "N/A",
-          calculateIssueAge(i.created_at),
+          calculateIssueAge(i),
           i.status,
           i.escalated_to || "None",
         ]);
@@ -442,7 +452,7 @@ export default function ShiftRegisterScreen({
         `"${(i.status || "").replace(/"/g, '""')}"`,
         `"${(i.shift_name || "").replace(/"/g, '""')}"`,
         `"${(i.time_noticed || "").replace(/"/g, '""')}"`,
-        `"${calculateIssueAge(i.created_at)}"`,
+        `"${calculateIssueAge(i)}"`,
         `"${calculateShiftsAffected(i)}"`,
         `"${(i.description || "").replace(/"/g, '""')}"`,
         `"${(i.actions_taken || "").replace(/"/g, '""')}"`,
@@ -505,7 +515,7 @@ export default function ShiftRegisterScreen({
       const isPersistent = calculateShiftsAffected(i) >= 2;
       return i.status === "Ongoing" || i.carry_forward || isPersistent || i.status === "Monitoring";
     });
-  }, [issues]);
+  }, [issues, shifts]);
 
   // Current Shift Active Issues List
   const thisShiftIssuesList = useMemo(() => {
@@ -569,12 +579,7 @@ export default function ShiftRegisterScreen({
 
   return (
     <section className="max-w-7xl mx-auto space-y-6 animate-fadeIn pb-16">
-      {!loading && !sirState.issuesReady && (
-        <p role="status" className="text-sm text-amber-500">
-          Issue data is unverified. Cached records may be outdated.{" "}
-          {!sirState.offline && <button type="button" onClick={sirState.loadSirData} className="underline">Retry</button>}
-        </p>
-      )}
+      <RegisterSync state={sirState} />
       {/* OPERATIONAL DASHBOARD HEADER */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-b pb-6" style={{ borderColor: "var(--panel-border)" }}>
         <div className="flex items-start gap-3.5">
@@ -738,7 +743,7 @@ export default function ShiftRegisterScreen({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {needsAttentionList.map((issue) => {
-              const age = calculateIssueAge(issue.created_at);
+              const age = calculateIssueAge(issue);
               const shiftsAffected = calculateShiftsAffected(issue);
               const isPersistent = shiftsAffected >= 2;
 
@@ -1073,7 +1078,7 @@ export default function ShiftRegisterScreen({
                   </thead>
                   <tbody className="divide-y" style={{ borderColor: "var(--panel-border)" }}>
                     {filteredIssues.map((issue) => {
-                      const age = calculateIssueAge(issue.created_at);
+                      const age = calculateIssueAge(issue);
                       const shiftsAffected = calculateShiftsAffected(issue);
                       const lastUpdated = issue.updated_at ? new Date(issue.updated_at).toLocaleString([], { dateStyle: "short", timeStyle: "short" }) : "N/A";
 
@@ -1151,7 +1156,7 @@ export default function ShiftRegisterScreen({
                     <h4 className="text-sm font-black">{issue.title}</h4>
                     <p className="text-xs line-clamp-2 text-[var(--text-muted)]">{issue.description}</p>
                     <div className="pt-2 border-t flex items-center justify-between text-xs" style={{ borderColor: "var(--panel-border)" }}>
-                      <span className="font-mono text-amber-400">⏱️ {calculateIssueAge(issue.created_at)}</span>
+                      <span className="font-mono text-amber-400">⏱️ {calculateIssueAge(issue)}</span>
                       <button
                         type="button"
                         onClick={() => setTimelineModalIssue(issue)}
@@ -1441,7 +1446,13 @@ export default function ShiftRegisterScreen({
               <button onClick={() => setShowModal(false)} className="p-1 rounded-lg text-lg font-bold hover:bg-white/10">✕</button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <DraftNotice draft={draft} />
+            {conflict && <IssueConflict latest={latest} reload={() => {
+              draft.discard(true);
+              handleOpenEditModal(latest);
+            }} />}
+            <form onSubmit={handleSubmit}>
+              <fieldset disabled={saving || draft.status === "pending"} className="space-y-4 min-w-0">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-bold mb-1 block" style={{ color: "var(--text-muted)" }}>
@@ -1634,19 +1645,20 @@ export default function ShiftRegisterScreen({
               <div className="flex justify-end gap-3 pt-3 border-t" style={{ borderColor: "var(--panel-border)" }}>
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={() => { draft.discard(); setShowModal(false); }}
                   className="px-4 py-2.5 rounded-xl border text-xs font-bold hover:opacity-80 transition"
                   style={{ borderColor: "var(--badge-border)" }}
                 >
                   Cancel
                 </button>
                 <button
-                  type="submit" disabled={saving}
+                  type="submit" disabled={saving || conflict || !sirState.issuesReady || draft.status === "pending"}
                   className="px-6 py-2.5 rounded-xl bg-[linear-gradient(135deg,#4cd34c_0%,#0f9b00_100%)] text-[#071007] text-xs font-extrabold shadow-md transition hover:scale-105"
                 >
                   {saving ? "Saving…" : editIssueId ? "Save Changes" : "Save Record"}
                 </button>
               </div>
+              </fieldset>
             </form>
           </div>
         </div>

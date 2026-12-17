@@ -120,3 +120,51 @@ def test_reporting_settings_require_admin_and_are_company_specific():
     }
     assert client.put(url, headers=headers, json={**settings, "logo_url": "invalid"}).status_code == 422
     assert client.put(url, headers=headers, json={**settings, "logo_url": None}).json()["logo_url"] is None
+
+
+def test_issue_edit_clear_and_resolution_lifetime():
+    headers = get_agent_admin_headers()
+    row = create_issue(headers)
+    path = f"/sir/issues/{row['id']}"
+
+    def edit(version, **changes):
+        result = client.put(path, headers=headers, json={"version": version, **changes})
+        assert result.status_code == 200, result.text
+        return result.json()
+
+    assert client.put(path, headers=headers, json={"title": "Old client"}).status_code == 428
+    fields = dict(customer_response="Old", additional_notes="Old", next_shift_instructions="Old")
+    first = edit(row["version"], **fields, shift_name="Afternoon Shift", carry_forward=True)
+    assert first["shift_name"] == "Afternoon Shift"
+    resolved = edit(first["version"], **dict.fromkeys(fields), status="Resolved", carry_forward=False)
+    assert all(resolved[key] is None for key in fields)
+    assert resolved["resolved_at"]
+    changed = edit(resolved["version"], title="Corrected title")
+    assert changed["resolved_at"] == resolved["resolved_at"]
+    assert changed["shift_name"] == first["shift_name"]
+    assert edit(changed["version"], status="Ongoing")["resolved_at"] is None
+
+
+def test_two_agents_cannot_overwrite_each_other():
+    from concurrent.futures import ThreadPoolExecutor
+    headers = get_agent_admin_headers()
+    row = create_issue(headers)
+    path = f"/sir/issues/{row['id']}"
+
+    def edit(title):
+        return client.put(path, headers=headers, json={"version": row["version"], "title": title})
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(edit, ["First", "Second"]))
+    assert sorted(r.status_code for r in results) == [200, 409]
+    winner = next(r.json() for r in results if r.status_code == 200)
+    assert client.get("/sir/issues", headers=headers).json()[0] == winner
+    assert winner["version"] == row["version"] + 1
+
+
+def test_schema_failure_is_visible_without_disabling_company_lookup(monkeypatch):
+    monkeypatch.setattr("backend.routers.health.sir_schema_ready", lambda: False)
+    monkeypatch.setattr("backend.routers.sir.sir_schema_ready", lambda: False)
+    assert client.get("/health").json()["sir_ready"] is False
+    assert client.get("/companies/by-slug/default").status_code == 200
+    assert client.get("/sir/issues", headers=get_agent_admin_headers()).status_code == 503

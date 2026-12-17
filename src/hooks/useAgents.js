@@ -1,3 +1,4 @@
+import { clearAgentDrafts } from "./useDraft";
 import { useState, useEffect, useRef } from "react";
 import {
   AGENT_KEY,
@@ -142,6 +143,7 @@ export function useAgents({ apiStatus, showToast }) {
     let idleTimer;
     const expiresAt = getSessionExpiryMs(window.sessionStorage.getItem(AGENT_TOKEN_KEY) || "");
     const lockSession = () => {
+      clearAgentDrafts(currentAgent);
       window.sessionStorage.removeItem(AGENT_KEY);
       window.sessionStorage.removeItem(AGENT_TOKEN_KEY);
       setCurrentAgent(null);

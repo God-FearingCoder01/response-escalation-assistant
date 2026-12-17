@@ -15,7 +15,7 @@ import {
   deleteSirIssueApi,
 } from "../services/api";
 
-export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, showToast }) {
+export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, showToast, activeScreen, migrationRequired = false }) {
   const [issues, setIssues] = useState([]);
   const [shifts, setShifts] = useState([]);
   const [escalationTargets, setEscalationTargets] = useState([]);
@@ -26,6 +26,11 @@ export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, sho
   const requestId = useRef(0);
   const [confirmedSession, setConfirmedSession] = useState(null);
   const [issuesReady, setIssuesReady] = useState(false);
+  const [lastSync, setLastSync] = useState(null);
+  const [syncing, setSyncing] = useState(false);
+  const refreshId = useRef(0);
+  const writeEpoch = useRef(0);
+  const savingReport = useRef(false);
   const [loading, setLoading] = useState(false);
   const [activeShiftName, setActiveShiftName] = useState("");
 
@@ -54,15 +59,19 @@ export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, sho
 
   const saveReporting = async settings => {
     const request = ++reportingRequest.current;
+    savingReport.current = true;
     try {
       const saved = await saveReportingApi(settings);
       if (request !== reportingRequest.current) return false;
+      setReportingError(false);
       setReporting(saved);
       showToast?.("Company reporting settings saved");
       return true;
     } catch (err) {
       showToast?.("Reporting settings not confirmed. " + err.message);
       return false;
+    } finally {
+      savingReport.current = false;
     }
   };
 
@@ -114,24 +123,33 @@ export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, sho
   };
 
   // Load shifts, targets, and issues
-  const loadSirData = useCallback(async () => {
-    const request = ++requestId.current;
-    setConfirmedSession(null);
-    setIssuesReady(false);
-    setHydratedPrefix("");
-    setLoading(false);
+  const loadSirData = useCallback(async (background = false) => {
+    if (!background) {
+      requestId.current += 1;
+      setConfirmedSession(null);
+      setIssuesReady(false);
+      setHydratedPrefix("");
+      setLastSync(null);
+      setLoading(true);
+      setSyncing(false);
+    }
+    const request = ++refreshId.current;
+    const epoch = writeEpoch.current;
     if (!sessionKey || apiStatus === "checking") {
       setShifts([]);
       setEscalationTargets([]);
       setIssues([]);
+      setLoading(false);
       return;
     }
-
-    setLoading(true);
+    if (background) setSyncing(true);
     const [shiftRows, targetRows, issueRows] = apiStatus === "online"
-      ? await Promise.all([fetchSirShiftsApi(), fetchSirTargetsApi(), fetchSirIssuesApi()])
+      ? await Promise.all([fetchSirShiftsApi(), fetchSirTargetsApi(), migrationRequired ? null : fetchSirIssuesApi()])
       : [];
-    if (request !== requestId.current) return;
+    if (request !== refreshId.current) return;
+    setSyncing(false);
+    setLoading(false);
+    if (epoch !== writeEpoch.current) return;
 
     const cached = (key) => {
       try {
@@ -142,21 +160,45 @@ export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, sho
       }
       return [];
     };
-    setShifts(Array.isArray(shiftRows) ? shiftRows : cached("SHIFTS"));
-    setEscalationTargets(Array.isArray(targetRows) ? targetRows : cached("TARGETS"));
+    if (Array.isArray(shiftRows)) setShifts(shiftRows);
+    else if (!background) setShifts(cached("SHIFTS"));
+    if (Array.isArray(targetRows)) setEscalationTargets(targetRows);
+    else if (!background) setEscalationTargets(cached("TARGETS"));
     setIssuesReady(Array.isArray(issueRows));
-    setIssues(Array.isArray(issueRows) ? issueRows : cached("ISSUES"));
-    if (Array.isArray(shiftRows) && Array.isArray(targetRows)) {
-      setConfirmedSession(sessionKey);
-    }
+    if (Array.isArray(issueRows)) {
+      setIssues(issueRows);
+      setLastSync(Date.now());
+    } else if (!background) setIssues(cached("ISSUES"));
+    setConfirmedSession(Array.isArray(shiftRows) && Array.isArray(targetRows) ? sessionKey : null);
     setHydratedPrefix(companyPrefix);
-    setLoading(false);
-  }, [apiStatus, companyPrefix, sessionKey]);
+  }, [apiStatus, companyPrefix, sessionKey, migrationRequired]);
 
   useEffect(() => {
     loadSirData();
-    return () => { requestId.current += 1; };
+    return () => { requestId.current += 1; refreshId.current += 1; };
   }, [loadSirData]);
+
+  const refresh = useCallback(() => {
+    if (!savingReport.current) loadReporting();
+    return loadSirData(true);
+  }, [loadReporting, loadSirData]);
+
+  const previousScreen = useRef(activeScreen);
+  useEffect(() => {
+    const entered = previousScreen.current !== activeScreen;
+    previousScreen.current = activeScreen;
+    if (!sessionKey || apiStatus !== "online" || !["shift_register", "admin"].includes(activeScreen)) return;
+    const onVisible = () => { if (!document.hidden) refresh(); };
+    if (entered && hydratedPrefix === companyPrefix) onVisible();
+    const timer = setInterval(onVisible, 25000);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [activeScreen, apiStatus, sessionKey, refresh, companyPrefix, hydratedPrefix]);
 
   // Save to local storage sync (only once this company's data has been loaded)
   useEffect(() => {
@@ -196,9 +238,11 @@ export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, sho
     try {
       const result = await operation();
       if (request !== requestId.current) return false;
+      writeEpoch.current += 1;
       apply(result);
       return result;
     } catch (error) {
+      if (error.status === 409 || error.status === 428) refresh();
       showToast?.(`Change not confirmed. ${error.message || "Refresh and retry."}`);
       return false;
     }
@@ -221,6 +265,7 @@ export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, sho
     try {
       const created = await createSirShiftApi(payload);
       if (request !== requestId.current) return null;
+      writeEpoch.current += 1;
       setShifts((prev) => [...prev, created]);
       showToast?.(`Shift '${created.name}' created`);
       return created;
@@ -237,6 +282,7 @@ export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, sho
     try {
       const updated = await updateSirShiftApi(id, payload);
       if (request !== requestId.current) return null;
+      writeEpoch.current += 1;
       setShifts((prev) => prev.map((s) => (s.id === id ? updated : s)));
       showToast?.(`Shift '${updated.name}' updated`);
       return updated;
@@ -253,6 +299,7 @@ export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, sho
     try {
       await deleteSirShiftApi(id);
       if (request !== requestId.current) return false;
+      writeEpoch.current += 1;
       setShifts((prev) => prev.filter((s) => s.id !== id));
       showToast?.("Shift configuration deleted");
       return true;
@@ -270,6 +317,7 @@ export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, sho
     try {
       const created = await createSirTargetApi({ name });
       if (request !== requestId.current) return null;
+      writeEpoch.current += 1;
       setEscalationTargets((prev) => [...prev, created]);
       showToast?.(`Escalation target '${name}' added`);
       return created;
@@ -286,6 +334,7 @@ export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, sho
     try {
       await deleteSirTargetApi(id);
       if (request !== requestId.current) return false;
+      writeEpoch.current += 1;
       setEscalationTargets((prev) => prev.filter((t) => t.id !== id));
       showToast?.("Escalation target deleted");
       return true;
@@ -316,6 +365,6 @@ export function useShiftRegister({ currentAgent, activeCompanyId, apiStatus, sho
     handleDeleteShift,
     handleCreateTarget,
     handleDeleteTarget,
-    loadSirData,
+    loadSirData: refresh, refresh, syncing, lastSync, migrationRequired,
   };
 }

@@ -1,3 +1,6 @@
+import { useMessageDraft } from "./hooks/useMessageDraft";
+import { clearAgentDrafts, pruneExpiredDrafts } from "./hooks/useDraft";
+import DraftNotice from "./components/DraftNotice";
 import { lazy, useEffect, useState, useCallback } from "react";
 import { AGENT_KEY, AGENT_TOKEN_KEY, fetchHealthApi } from "./services/api";
 import { useTheme } from "./hooks/useTheme";
@@ -61,9 +64,10 @@ export default function App() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [migrationRequired, setMigrationRequired] = useState(false);
   const [apiStatus, setApiStatus] = useState("checking");
   const [statusMessage, setStatusMessage] = useState("");
-  const [values, setValues] = useState({});
+
   const [showSmartExtractor, setShowSmartExtractor] = useState(false);
   const [showChangePinModal, setShowChangePinModal] = useState(false);
 
@@ -209,7 +213,7 @@ export default function App() {
     recentlyUsed = [],
     toggleFavorite = () => {},
     moveFavorite = () => {},
-    copyText = () => {},
+    copyText: writeMessage = () => {},
   } = userInteractions || {};
 
   // 3. Private Notes hook
@@ -293,6 +297,13 @@ export default function App() {
     generateMessage = () => "",
   } = templateState || {};
 
+  const { values, setValues, draft: messageDraft } = useMessageDraft(currentAgent, activeScreen, activeTemplate);
+  async function copyText(text, message, templateId) {
+    const copied = await writeMessage(text, message, templateId);
+    if (copied && templateId != null && templateId === activeTemplate?.id) messageDraft.discard();
+    return copied;
+  }
+
   // 4. Suggestions hook
   const suggestionState = useSuggestions({
     activeScreen,
@@ -332,6 +343,7 @@ export default function App() {
 
   // 6. Shift Issue Register (SIR) hook
   const sirState = useShiftRegister({
+    activeScreen, migrationRequired,
     currentAgent,
     activeCompanyId,
     apiStatus,
@@ -344,6 +356,7 @@ export default function App() {
     try {
       const data = await fetchHealthApi(4000);
       if (data && data.status === "ok") {
+        setMigrationRequired(data.sir_ready === false);
         setApiStatus("online");
         setStatusMessage(data.message || "Backend connected");
       } else {
@@ -364,6 +377,7 @@ export default function App() {
       fetchHealthApi(3000)
         .then((data) => {
           if (data && data.status === "ok") {
+            setMigrationRequired(data.sir_ready === false);
             setApiStatus("online");
             setStatusMessage(data.message || "Backend connected");
           } else {
@@ -377,7 +391,14 @@ export default function App() {
     return () => clearInterval(interval);
   }, [checkHealth]);
 
+  useEffect(() => {
+    pruneExpiredDrafts();
+    const timer = setInterval(pruneExpiredDrafts, 60000);
+    return () => clearInterval(timer);
+  }, []);
+
   const handleLogout = () => {
+    clearAgentDrafts(currentAgent);
     setCurrentAgent(null);
     try {
       window.localStorage.removeItem(AGENT_KEY);
@@ -509,7 +530,7 @@ export default function App() {
         ...prev,
         ...extractedMap,
         ...extraUpdates,
-      }));
+      }), targetTemplate, targetTemplate.category_type === "tech_escalation" ? "tech_escalation" : "customer_reply");
     }
 
     setShowSmartExtractor(false);
@@ -614,6 +635,14 @@ export default function App() {
           handleSelectAgent={handleSelectAgent}
         />
 
+        {messageDraft.status === "pending" ? (
+          <div role="dialog" aria-modal="true" className="fixed inset-0 z-[99999] grid place-items-center bg-black/60">
+            <div className="rounded-xl bg-[var(--panel-bg)] p-5">
+              <strong>{activeTemplate?.name}</strong>
+              <DraftNotice draft={messageDraft} />
+            </div>
+          </div>
+        ) : <DraftNotice draft={messageDraft} />}
         <TechEscalation
           activeScreen={activeScreen}
           currentAgent={currentAgent}

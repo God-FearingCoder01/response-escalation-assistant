@@ -1120,7 +1120,7 @@ export async function updateSirIssueApi(id, payload) {
   });
   if (!res.ok) {
     const errData = await res.json().catch(() => null);
-    throw new Error(parseApiError(errData, "Failed to update shift issue"));
+    throw Object.assign(new Error(parseApiError(errData, "Failed to update shift issue")), { status: res.status });
   }
   return await res.json();
 }

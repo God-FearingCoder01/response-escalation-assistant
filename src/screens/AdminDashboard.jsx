@@ -1,3 +1,5 @@
+import DraftNotice from "../components/DraftNotice";
+import { useDraft } from "../hooks/useDraft";
 import CompanyReportingSettings from "../components/CompanyReportingSettings";
 import { useRef, useEffect, useState, useMemo, useCallback } from "react";
 import { getPresetPhrases, savePresetPhrases, DEFAULT_PRESET_PHRASES } from "../services/translationService";
@@ -524,6 +526,16 @@ export default function AdminDashboard({
     }
   }, [editTplBody, editTplId]);
 
+  const draft = useDraft(currentAgent, "template:" + (editTplId ?? "new"),
+    editTplName || editTplBody || editTplCat || editTplSubcat ? { editTplName, editTplBody, editTplType, editTplCat, editTplSubcat, placeholderConfigs } : null, saved => {
+      setEditTplName(saved.editTplName);
+      setEditTplBody(saved.editTplBody);
+      setEditTplType(saved.editTplType);
+      setEditTplCat(saved.editTplCat);
+      setEditTplSubcat(saved.editTplSubcat);
+      setPlaceholderConfigs(saved.placeholderConfigs);
+    });
+
   if (activeScreen !== "admin" || !currentAgent?.is_admin) return null;
 
   return (
@@ -595,7 +607,12 @@ export default function AdminDashboard({
           <h4 className="text-xs uppercase font-semibold" style={{ color: "var(--text-muted)" }}>
             {editTplId ? `Edit Template #${editTplId}` : "Create New Response Template"}
           </h4>
-          <form onSubmit={handleCreateOrUpdateTemplate}>
+          <DraftNotice draft={draft} />
+          <form onSubmit={async event => {
+            event.preventDefault();
+            if (draft.status !== "pending" && await handleCreateOrUpdateTemplate(event)) draft.discard();
+          }}>
+            <fieldset className="contents" disabled={draft.status === "pending"}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
               <div>
                 <label className="text-[11px] block mb-1" style={{ color: "var(--text-muted)" }}>Category Type:</label>
@@ -1034,7 +1051,7 @@ export default function AdminDashboard({
               {(editTplId || editTplName || editTplBody || editTplCat || editTplSubcat) ? (
                 <button
                   type="button"
-                  onClick={handleResetTemplateForm}
+                  onClick={() => { draft.discard(); handleResetTemplateForm(); }}
                   className="px-4 py-2 rounded-xl border text-sm font-medium transition hover:bg-[#b83838]/10 hover:border-[#b83838]/40 hover:text-[#ff6b6b] flex items-center gap-1.5"
                   style={{ borderColor: "var(--badge-border)", color: "var(--neutral-text)", backgroundColor: "var(--neutral-bg)" }}
                 >
@@ -1050,6 +1067,7 @@ export default function AdminDashboard({
                 {saving ? "Saving..." : editTplId ? "Save Changes" : "Add Template"}
               </button>
             </div>
+            </fieldset>
           </form>
         </div>
 

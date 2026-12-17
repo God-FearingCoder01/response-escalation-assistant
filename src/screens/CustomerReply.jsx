@@ -186,7 +186,7 @@ export default function CustomerReply({
                     key={t.id}
                     onClick={() => {
                       setSelectedCustId(t.id);
-                      setValues({});
+                      if (activeTemplate?.id === t.id) setValues({});
                       setViewMode("english");
                       setTranslatedText("");
                       // Templates with response parameters open the mini-form; it copies the finished message

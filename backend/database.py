@@ -190,3 +190,19 @@ def get_database_health() -> dict:
 def get_session():
     with Session(engine) as session:
         yield session
+
+
+def sir_schema_ready():
+    """Read-only probe, independent of database connectivity for other REA features."""
+    from sqlalchemy import text
+    from sqlalchemy.exc import SQLAlchemyError
+
+    try:
+        with engine.connect() as conn:
+            conn.execute(text(
+                "SELECT c.last_sir_number, s.version, s.resolved_at "
+                "FROM company c JOIN shiftissue s ON s.company_id = c.id WHERE 1=0"
+            ))
+        return True
+    except SQLAlchemyError:
+        return False

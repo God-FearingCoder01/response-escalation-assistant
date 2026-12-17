@@ -7,7 +7,7 @@ from typing import List
 from fastapi import APIRouter, HTTPException, Depends
 from sqlmodel import Session, select, col
 
-from backend.database import engine
+from backend.database import engine, sir_schema_ready
 from backend.models import (
     Company,
     ShiftConfig,
@@ -160,7 +160,12 @@ def delete_sir_target(target_id: int, company: Company = Depends(get_current_com
     return {"ok": True, "message": "Escalation target deleted"}
 
 
-@router.get("/sir/issues", response_model=List[ShiftIssueRead])
+def require_sir_schema():
+    if not sir_schema_ready():
+        raise HTTPException(503, "SIR unavailable. Ask an administrator to check the database migrations.")
+
+
+@router.get("/sir/issues", response_model=List[ShiftIssueRead], dependencies=[Depends(require_sir_schema)])
 def list_sir_issues(company: Company = Depends(get_current_company)):
     cid = company.id if company and company.id else 1
     with Session(engine) as session:
@@ -171,7 +176,7 @@ def list_sir_issues(company: Company = Depends(get_current_company)):
         ).all()
 
 
-@router.post("/sir/issues", response_model=ShiftIssueRead)
+@router.post("/sir/issues", response_model=ShiftIssueRead, dependencies=[Depends(require_sir_schema)])
 def create_sir_issue(
     payload: ShiftIssueCreate,
     company: Company = Depends(get_current_company),
@@ -192,6 +197,7 @@ def create_sir_issue(
 
         issue = ShiftIssue(
             reference_no=ref_no,
+            resolved_at=now if payload.status == "Resolved" else None,
             title=payload.title.strip(),
             time_noticed=payload.time_noticed.strip(),
             description=payload.description.strip(),
@@ -215,7 +221,7 @@ def create_sir_issue(
         return issue
 
 
-@router.put("/sir/issues/{issue_id}", response_model=ShiftIssueRead)
+@router.put("/sir/issues/{issue_id}", response_model=ShiftIssueRead, dependencies=[Depends(require_sir_schema)])
 def update_sir_issue(issue_id: int, incoming: ShiftIssueUpdate, company: Company = Depends(get_current_company)):
     cid = company.id if company and company.id else 1
     with Session(engine) as session:
@@ -223,35 +229,40 @@ def update_sir_issue(issue_id: int, incoming: ShiftIssueUpdate, company: Company
         if not existing or existing.company_id != cid:
             raise HTTPException(status_code=404, detail="Shift issue not found")
 
-        if incoming.title is not None:
-            existing.title = incoming.title.strip()
-        if incoming.time_noticed is not None:
-            existing.time_noticed = incoming.time_noticed.strip()
-        if incoming.description is not None:
-            existing.description = incoming.description.strip()
-        if incoming.actions_taken is not None:
-            existing.actions_taken = incoming.actions_taken.strip()
-        if incoming.customer_response is not None:
-            existing.customer_response = incoming.customer_response.strip() if incoming.customer_response else None
-        if incoming.status is not None:
-            existing.status = incoming.status
-        if incoming.escalated_to is not None:
-            existing.escalated_to = incoming.escalated_to.strip()
-        if incoming.additional_notes is not None:
-            existing.additional_notes = incoming.additional_notes.strip() if incoming.additional_notes else None
-        if incoming.carry_forward is not None:
-            existing.carry_forward = incoming.carry_forward
-        if incoming.next_shift_instructions is not None:
-            existing.next_shift_instructions = incoming.next_shift_instructions.strip() if incoming.next_shift_instructions else None
+        if incoming.version is None:
+            raise HTTPException(428, "Reload the register before editing this issue.")
+        nullable = {"customer_response", "additional_notes", "next_shift_instructions", "shift_name"}
+        changes = {}
+        for key, value in incoming.model_dump(exclude_unset=True, exclude={"version"}).items():
+            if isinstance(value, str):
+                value = value.strip()
+            if key in nullable:
+                value = value or None
+            elif value is None or value == "":
+                raise HTTPException(422, f"{key} cannot be empty")
+            changes[key] = value
+        if changes.get("carry_forward") is False:
+            changes["next_shift_instructions"] = None
+        now = datetime.now(timezone.utc)
+        if "status" in changes and changes["status"] != existing.status:
+            changes["resolved_at"] = now if changes["status"] == "Resolved" else None
 
-        existing.updated_at = datetime.now(timezone.utc)
-        session.add(existing)
-        session.commit()
+        # Check and increment in one statement so simultaneous edits cannot both succeed.
+        result = session.execute(
+            update(ShiftIssue)
+            .where(ShiftIssue.id == issue_id, ShiftIssue.company_id == cid, ShiftIssue.version == incoming.version)
+            .values(**changes, updated_at=now, version=incoming.version + 1)
+            .execution_options(synchronize_session=False)
+        )
+        if result.rowcount != 1:
+            raise HTTPException(409, "Another agent updated this issue. Review the latest version before saving.")
         session.refresh(existing)
-        return existing
+        saved = ShiftIssueRead.model_validate(existing)
+        session.commit()
+        return saved
 
 
-@router.delete("/sir/issues/{issue_id}")
+@router.delete("/sir/issues/{issue_id}", dependencies=[Depends(require_sir_schema)])
 def delete_sir_issue(issue_id: int, company: Company = Depends(get_current_company)):
     cid = company.id if company and company.id else 1
     with Session(engine) as session:
