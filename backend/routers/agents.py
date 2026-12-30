@@ -2,7 +2,7 @@ import hashlib
 from datetime import datetime, timezone
 from typing import List
 import secrets
-from fastapi import APIRouter, HTTPException, Depends, Request, Header
+from fastapi import APIRouter, HTTPException, Depends, Request, Header, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlmodel import Session, select, col
@@ -373,3 +373,44 @@ def change_agent_pin(
 @router.get("/agents/session")
 def get_agent_session(session_data: dict = Depends(require_agent_session)):
     return {"valid": True, **session_data}
+
+
+# Only same-origin web clients use this cookie. Extension tokens remain in
+# chrome.storage.session. Restoring a shift never issues a fresh token.
+_SHIFT_COOKIE = "rea_shift"
+_SHIFT_PATH = "/agents/shift"
+
+
+@router.post(_SHIFT_PATH)
+def web_shift(request: Request, response: Response, company: Company = Depends(get_current_company)):
+    if request.headers.get("sec-fetch-site") != "same-origin":
+        raise HTTPException(status_code=403, detail="Use this organization’s website.")
+    response.headers["Cache-Control"] = "no-store"
+    action = request.headers.get("x-rea-shift")
+    existing = request.cookies.get(_SHIFT_COOKIE)
+    token = request.headers.get("x-agent-token") if action == "start" else existing
+    claims = verify_agent_token(token)
+    if not claims or claims.get("setup") or claims.get("cid") != company.id:
+        raise HTTPException(status_code=401, detail="Sign in again.")
+    if action != "start" and request.headers.get("x-rea-session") != claims.get("nonce"):
+        raise HTTPException(status_code=401, detail="Session changed.")
+    if action == "end":
+        response.delete_cookie(_SHIFT_COOKIE, path=_SHIFT_PATH)
+        return {"ended": True}
+    identity = require_agent_session(request, token, None, company)
+    if action == "start":
+        response.set_cookie(_SHIFT_COOKIE, token, httponly=True, samesite="strict",
+                            secure=request.url.hostname not in ("localhost", "127.0.0.1"),
+                            path=_SHIFT_PATH)
+        return {"id": claims["nonce"]}
+    if action != "resume":
+        raise HTTPException(status_code=400, detail="Unknown shift action.")
+    with Session(engine) as session:
+        agent = session.exec(select(Agent).where(
+            Agent.company_id == company.id,
+            Agent.agent_initials == identity["agent_initials"],
+            Agent.is_active == True,
+        )).first()
+        if not agent or agent.token_version != claims["tv"]:
+            raise HTTPException(status_code=401, detail="Sign in again.")
+        return {"agent": AgentRead.model_validate(agent), "token": token}

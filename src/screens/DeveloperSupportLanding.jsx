@@ -18,6 +18,7 @@ export default function DeveloperSupportLanding({
   autoOpenSupportModal = false,
   presetOrgName = "",
 }) {
+  const [workspace,setWorkspace]=useState("");
   const [copied, setCopied] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(autoOpenSupportModal);
   const [orgName, setOrgName] = useState(presetOrgName);
@@ -85,14 +86,14 @@ Thank you!`
 
   return (
     <div
-      className="min-h-screen transition-colors duration-300 font-sans relative w-full"
+      data-theme={themeMode} className="rea-web min-h-screen transition-colors duration-300 font-sans relative w-full"
       style={{
         backgroundImage: themeConfig?.overlay || "",
         backgroundColor: "var(--app-bg)",
         color: "var(--app-text)",
       }}
     >
-      <div className="min-h-screen flex flex-col justify-between p-6 md:p-12 animate-fade-in max-w-5xl mx-auto">
+      <div className="min-h-screen flex flex-col justify-between p-4 md:p-10 animate-fade-in max-w-5xl mx-auto">
         {/* HEADER */}
         <header className="flex items-center justify-between border-b pb-6" style={{ borderColor: "var(--panel-border)" }}>
           <div className="flex items-center gap-4">
@@ -102,11 +103,11 @@ Thank you!`
               className="h-12 w-12 shrink-0 object-contain rounded-2xl shadow-lg border border-[#4cd34c]/30"
             />
             <div>
-              <div className="text-xs uppercase tracking-[0.25em] font-bold text-[#4cd34c]">
+              <div className="text-[10px] uppercase tracking-wider font-bold text-[#4cd34c]">
                 Response & Escalation Assistant
               </div>
               <h1 className="text-xl font-black md:text-2xl" style={{ color: "var(--app-text)" }}>
-                Developer & Support Portal
+                Workspace access
               </h1>
             </div>
           </div>
@@ -129,45 +130,30 @@ Thank you!`
         </header>
 
         {/* MAIN NOTICE & HERO */}
-        <main className="my-12 space-y-8">
-          <div
-            className="rounded-3xl border p-8 md:p-12 shadow-2xl relative overflow-hidden backdrop-blur"
-            style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}
-          >
-            <div className="absolute -top-10 -right-10 w-72 h-72 rounded-full bg-[#4cd34c]/10 pointer-events-none blur-3xl" />
-
-            {/* Warning / Notice Box */}
-            <div
-              className="rounded-2xl border p-6 backdrop-blur space-y-3 mb-8"
-              style={{
-                borderColor: "var(--error-border)",
-                backgroundColor: "var(--error-bg)",
-                color: "var(--error-text)",
-              }}
-            >
-              <div className="flex items-center gap-3">
-                <img src="/warning.png" alt="Warning" className="h-6 w-6 shrink-0 object-contain" />
-                <h3 className="text-lg font-bold">
-                  Organization URL Required
-                </h3>
-              </div>
-              <p className="text-sm leading-relaxed opacity-90">
-                You have accessed the general root system URL. Response & Escalation Assistant (REA) operates multi-tenant organization environments, where each company has a dedicated URL.
-              </p>
-              <p className="text-sm font-semibold flex items-center gap-2">
-                <img src="/right-hand.png" alt="Notice" className="h-5 w-5 shrink-0 object-contain inline-block align-middle" />
-                <span>If you are looking for your organization's version of the tool, please contact <strong>System Support / Developer</strong> to receive the correct URL link associated with your company.</span>
-              </p>
-            </div>
-
+        <main className="my-8 space-y-8">
+          <div className="rounded-2xl border border-[var(--panel-border)] p-5 sm:p-10 bg-[var(--panel-bg)]">
+            <h2 className="text-3xl font-bold">Open your workspace</h2>
+            <p className="my-3 text-sm text-[var(--text-muted)]">Enter the organization code from your REA link.</p>
+            <form className="flex flex-wrap gap-2" onSubmit={e=>{
+              e.preventDefault();
+              const code=workspace.trim().toLowerCase();
+              if (/^[a-z0-9_-]+$/.test(code)) window.location.assign("/"+code);
+            }}>
+              <input required pattern="[a-zA-Z0-9_\-]+" aria-label="Organization code" placeholder="Organization code" autoComplete="off"
+                className="min-w-0 flex-1 rounded-xl border border-[var(--field-border)] bg-[var(--field-bg)] p-3"
+                value={workspace} onChange={e=>setWorkspace(e.target.value)}/>
+              <button className="rounded-xl bg-[#4cd34c] text-black font-bold px-5 py-3">Continue →</button>
+            </form>
+            {location.pathname!=="/" && <p role="alert" className="mt-3 text-sm">We couldn’t find that workspace. Check your code or contact support.</p>}
+            <hr className="my-8 border-[var(--panel-border)]"/>
             {/* DEVELOPER CONTACT CARD */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center pt-4">
               <div className="space-y-4">
                 <h2 className="text-2xl font-extrabold" style={{ color: "var(--app-text)" }}>
-                  Need Access or Support?
+                  Need help signing in?
                 </h2>
                 <p className="text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                  Contact the system administrator or lead developer to configure your company workspace, retrieve lost URL endpoints, or manage organization credentials.
+                  Request a workspace link, reset credentials or get technical support.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -180,7 +166,7 @@ Thank you!`
                     className="flex items-center gap-2 rounded-2xl bg-[linear-gradient(135deg,#4cd34c_0%,#0f9b00_100%)] px-5 py-3 text-xs font-bold text-[#071007] shadow-lg hover:opacity-90 transition-all cursor-pointer"
                   >
                     <img src="/email.png" alt="Email" className="h-4 w-4 shrink-0 object-contain" />
-                    <span>Request Developer Support</span>
+                    <span>Contact support</span>
                   </button>
 
                   <button
@@ -199,20 +185,17 @@ Thank you!`
                 style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--neutral-bg)" }}
               >
                 <div className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
-                  Developer Contact Information
+                  Support desk
                 </div>
                 <div className="space-y-2 text-xs">
-                  <div className="flex justify-between border-b pb-2" style={{ borderColor: "var(--panel-border)" }}>
+                  <div className="flex flex-wrap justify-between gap-2 pb-2" style={{ borderColor: "var(--panel-border)" }}>
                     <span style={{ color: "var(--text-muted)" }}>Support Desk:</span>
                     <a href={mailtoLink} className="font-semibold text-[#4cd34c] hover:underline cursor-pointer flex items-center gap-1.5">
                       <img src="/email.png" alt="Email" className="h-3.5 w-3.5 shrink-0 object-contain" />
                       <span>{developerEmail}</span>
                     </a>
                   </div>
-                  <div className="flex justify-between">
-                    <span style={{ color: "var(--text-muted)" }}>System Architecture:</span>
-                    <span className="font-semibold" style={{ color: "var(--app-text)" }}>Multi-Tenant REA Assistant</span>
-                  </div>
+
                 </div>
               </div>
             </div>
@@ -230,7 +213,7 @@ Thank you!`
                 <div>
                   <h3 className="text-xl font-bold flex items-center gap-2">
                     <img src="/email.png" alt="Email" className="h-5 w-5 shrink-0 object-contain" />
-                    <span>Request Developer Support</span>
+                    <span>Contact support</span>
                   </h3>
                   <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
                     Submit a direct support request for your organization endpoint or credentials.
@@ -383,7 +366,7 @@ Thank you!`
 
         {/* FOOTER */}
         <footer className="border-t pt-6 text-center text-xs" style={{ borderColor: "var(--panel-border)", color: "var(--text-muted)" }}>
-          Response & Escalation Assistant (REA) &bull; Developer System Support Portal &bull; All Rights Reserved
+          Response & Escalation Assistant
         </footer>
       </div>
     </div>

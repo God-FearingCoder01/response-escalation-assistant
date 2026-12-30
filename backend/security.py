@@ -29,7 +29,7 @@ if (os.environ.get("VERCEL") or os.environ.get("ENVIRONMENT", "").lower() == "pr
     raise RuntimeError("Set SECRET_KEY to a unique random value of at least 32 characters in production.")
 SECRET_KEY = (_configured_secret or _development_secret).encode("utf-8")
 ADMIN_SESSION_EXPIRE_HOURS = int(os.environ.get("ADMIN_SESSION_EXPIRE_HOURS", "12"))
-AGENT_SESSION_EXPIRE_HOURS = int(os.environ.get("AGENT_SESSION_EXPIRE_HOURS", "8"))
+AGENT_SESSION_EXPIRE_HOURS = int(os.environ.get("AGENT_SESSION_EXPIRE_HOURS", "9"))
 PBKDF2_ITERATIONS = 100000
 _pin_pepper_value = os.environ.get("PIN_PEPPER", "")
 if (os.environ.get("VERCEL") or os.environ.get("ENVIRONMENT", "").lower() == "production") and len(_pin_pepper_value) < 32:

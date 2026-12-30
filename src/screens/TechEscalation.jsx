@@ -1,14 +1,15 @@
-import { useState } from "react";
+import {useEscalationSelection} from "../hooks/useEscalationSelection";
+import { matchSelection, fieldPaste, readFieldClipboard } from "../utils/escalation";
+import { sortTemplatesBySearchRelevance } from "../utils/searchUtils";
+import { useState, useRef } from "react";
 import { getDateAutoValues, resolveConditionalMappings, formatDateTimeString, sanitizeAccountNumber, toHTMLDateValue, toHTMLTimeValue } from "../services/api";
 import { processExtractableFields } from "../services/extractableFieldService";
-import SentenceSnippetSelector from "../components/SentenceSnippetSelector";
 import Icon from "../components/Icon";
 
 export default function TechEscalation({
-  activeScreen,
+  activeScreen, onExtract,
   currentAgent,
   techTemplates,
-  selectedTechId,
   setSelectedTechId,
   favoriteIds,
   toggleFavorite,
@@ -18,9 +19,32 @@ export default function TechEscalation({
   setValues,
   generatedMsg,
   copyText,
-  privateNotesHook,
+  insertTemplate = copyText,
 }) {
+  const [query, setQuery] = useState("");
   const [showHiddenFields, setShowHiddenFields] = useState(false);
+
+  const [feedback, setFeedback] = useState(null);
+  const pending = useRef(0);
+
+  async function pasteEmptyField(event, ph, type) {
+    const input = event.target;
+    if (!input.matches("input,textarea") || input.value || input.readOnly || input.disabled) return;
+    const request = ++pending.current;
+    setFeedback(null);
+    let result;
+    try {
+      result = fieldPaste(await readFieldClipboard(), ph, type);
+    } catch {
+      result = {error:"Clipboard unavailable. Paste manually or type the value."};
+    }
+    if (request !== pending.current || !input.isConnected || input.value || document.activeElement !== input) return;
+    if (result.error) {
+      setFeedback({ph, error:result.error});
+      return;
+    }
+    handleFieldChange(ph, result.value);
+  }
 
   const handleFieldChange = (ph, newText) => {
     let textToSet = newText;
@@ -46,54 +70,81 @@ export default function TechEscalation({
     }));
   };
 
-  const { createPrivateNote, trackPrivateNoteUsage, showToast } = privateNotesHook || {};
+  const panel = useRef(null);
+  const connected = useEscalationSelection(
+    activeScreen==="tech_escalation" && currentAgent && activeTemplate?.id,
+    message=>{
+      const fields = Array.from(panel.current?.querySelectorAll("[data-escalation-field]") || [],
+        node=>({ph:node.dataset.escalationField,type:node.dataset.type,filled:node.dataset.filled==="true"}));
+      const match=matchSelection(message,fields);
+      if (!match) return;
+      const {ph,value}=match;
+      if (fields.find(field=>field.ph===ph).filled) {
+        setFeedback({ph,error:"Already filled. Clear this field to select a new value."});
+        return;
+      }
+      pending.current++;
+      handleFieldChange(ph,value);
+      setFeedback({ph,error:"Filled from selection."});
+    }
+  );
+
   if (activeScreen !== "tech_escalation" || !currentAgent) return null;
 
+  const term = query.trim().toLowerCase();
+  const matches = (techTemplates || []).filter(t => !term ||
+    [t.name, t.body].some(value => value?.toLowerCase().includes(term)));
+  const starred = matches.filter(t => favoriteIds?.includes(t.id));
+  const groups = term ? [["Results", sortTemplatesBySearchRelevance(matches, term)]] : [
+    ["Favorites", starred],
+    [starred.length ? "Other templates" : "Templates", matches.filter(t => !favoriteIds?.includes(t.id))],
+  ];
   return (
-    <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-7xl mx-auto">
+    <section ref={panel} className="grid grid-cols-1 lg:grid-cols-12 gap-3 max-w-7xl mx-auto">
       {/* Left Panel: Template & Inputs */}
       <div
-        className="lg:col-span-7 rounded-3xl border p-6 shadow-[var(--panel-shadow)] backdrop-blur space-y-5"
+        className="lg:col-span-7 min-w-0 rounded-2xl border p-3 shadow-[var(--panel-shadow)] backdrop-blur space-y-3"
         style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 className="text-xl font-bold flex items-center gap-2" style={{ color: "var(--app-text)" }}>
-              <img src="/Lightning.png" alt="Tech Escalation" className="h-6 w-6 shrink-0 object-contain" />
-              Tech Escalation Builder
-            </h2>
-            <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
-              Escalation requests targeted exclusively for Telegram resolution.
-            </p>
+        <div className="flex items-center justify-between text-xs font-semibold">
+          <span>Telegram template</span>
+          <button onClick={onExtract} className="text-[var(--section-arrow)] py-1">Smart Extractor</button>
+        </div>
+        <details className="rounded-xl border border-[var(--field-border)] bg-[var(--field-bg)] text-sm">
+          <summary className="cursor-pointer p-3 font-semibold">{activeTemplate?.name || "Choose a template"}</summary>
+          <div className="px-2 pb-2">
+            <input type="search" aria-label="Search escalations" value={query} onChange={e=>setQuery(e.target.value)}
+              placeholder="Search escalations" className="w-full p-2 rounded-lg bg-[var(--app-bg)]" />
+            <div className="max-h-60 overflow-auto">
+              {groups.map(([label, items]) => {
+                if (!items.length) return null;
+                return <div key={label}>
+                  <h3 className="text-xs font-semibold p-2 text-[var(--section-arrow)]">{label}</h3>
+                  {items.map(t =>
+                    <button key={t.id} className="w-full p-2 text-left border-t border-[var(--field-border)] hover:bg-[#4cd34c]/10"
+                      onClick={e => {
+                        const panel = e.currentTarget.closest("details");
+                        panel.open = false;
+                        panel.querySelector("summary").focus();
+                        setFeedback(null);
+                        setSelectedTechId(t.id);
+                        setQuery("");
+                      }}>{t.name}<span className="block truncate text-xs text-[var(--text-muted)]">{t.body}</span></button>)}
+                </div>;
+              })}
+              {!matches.length &&
+                <p className="p-2 text-xs">No matching templates</p>}
+            </div>
           </div>
-          <span className="text-xs uppercase font-bold text-[#4cd34c] bg-[#4cd34c]/10 border border-[#4cd34c]/30 px-3 py-1 rounded-full flex items-center gap-1.5 shrink-0 w-fit">
-            <img src="/telegram.png" alt="Telegram Logo" className="h-4 w-4 shrink-0 object-contain" />
-            Telegram Exclusive
-          </span>
-        </div>
+        </details>
 
-        {/* Template Select */}
-        <div className="space-y-2">
-          <label className="text-xs uppercase tracking-wider font-semibold opacity-75">Select Escalation Template</label>
-          <select
-            value={selectedTechId || ""}
-            onChange={(e) => setSelectedTechId(Number(e.target.value))}
-            className="w-full rounded-2xl border p-3 font-medium outline-none transition focus:ring-2 focus:ring-[#4cd34c]"
-            style={{ borderColor: "var(--field-border)", backgroundColor: "var(--field-bg)", color: "var(--app-text)" }}
-          >
-            {(techTemplates || []).map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
+        <p className="text-xs text-[var(--text-muted)]">{connected==="dashboard" && "Double-click or highlight a value in Dashbord to fill a matching empty field. "}
+          {connected==="chat" && "Double-click a value in the chat to fill a matching empty field. For several words, highlight them first, then double-click the selection. "}Click an empty field to paste from your clipboard.</p>
         {/* Dynamic Inputs */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold uppercase tracking-wider text-[#4cd34c]">
-              Fill Required Parameters
+              Details
             </h3>
             {activeTemplate && (
               <button
@@ -264,13 +315,22 @@ export default function TechEscalation({
                     }
 
                     return (
-                      <div key={ph} className={controlType === "textarea" ? "col-span-full md:col-span-2" : ""}>
+                      <div key={activeTemplate.id + ":" + ph}
+                        data-escalation-field={["text","textarea","number","datetime","date","time"].includes(controlType) ? ph : undefined}
+                        data-type={controlType} data-filled={hasVal}
+                        onClick={event => pasteEmptyField(event, ph,
+                          isDayField || customCfg?.auto_fill_type === "day_number" ? "day" :
+                          isMonthNumberField || customCfg?.auto_fill_type === "month_number" ? "month" :
+                          customCfg?.auto_fill_type === "formatted_date" ? "date" : controlType)}
+                        onChangeCapture={() => { pending.current++; setFeedback(null); }}
+                        className={controlType === "textarea" ? "col-span-full md:col-span-2" : ""}>
                         <div className="mb-1">
                           <span className="text-xs capitalize font-medium flex items-center gap-1.5" style={{ color: "var(--text-muted)" }}>
                             {ph.replace("_", " ")}:
                           </span>
                         </div>
 
+                    {feedback?.ph === ph && <p role="status" className="mb-1 text-xs text-[var(--subsection)]">{feedback.error}</p>}
                     {controlType === "combobox" ? (
                       <select
                         value={effectiveVal || (options[0] || autoVal)}
@@ -348,8 +408,7 @@ export default function TechEscalation({
                       ) : (
                         <input
                           type="number"
-                          min={1}
-                          max={999999}
+                          step="any"
                           value={effectiveVal}
                           onChange={(e) => handleFieldChange(ph, e.target.value)}
                           placeholder={autoVal ? `Auto: ${autoVal}` : `Enter ${ph.replace("_", " ")}`}
@@ -408,7 +467,7 @@ export default function TechEscalation({
                       </div>
                     ) : controlType === "datetime" ? (
                       <input
-                        type="datetime-local"
+                        type="datetime-local" step="1"
                         value={effectiveVal}
                         onChange={(e) => handleFieldChange(ph, e.target.value)}
                         className="w-full rounded-xl border p-2.5 text-sm font-medium"
@@ -464,25 +523,27 @@ export default function TechEscalation({
 
       {/* Right Panel: Output & Instant Copy */}
       <div
-        className="lg:col-span-5 rounded-3xl border p-6 shadow-[var(--panel-shadow)] backdrop-blur flex flex-col justify-between min-w-0"
+        className="lg:col-span-5 min-w-0 rounded-2xl border p-3 shadow-[var(--panel-shadow)] backdrop-blur flex flex-col justify-between min-w-0"
         style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}
       >
         <div className="space-y-4 min-w-0">
-          <h2 className="text-xl font-bold" style={{ color: "var(--app-text)" }}>
-            Telegram Escalation Preview
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+          <h2 className="text-base font-bold" style={{ color: "var(--app-text)" }}>
+            Telegram preview
           </h2>
 
-          <SentenceSnippetSelector
-            generatedMsg={generatedMsg}
-            activeTemplate={activeTemplate}
-            copyText={copyText}
-            trackPrivateNoteUsage={trackPrivateNoteUsage}
-            createPrivateNote={createPrivateNote}
-            showToast={showToast}
-          />
-
-          <p className="text-xs italic mt-2" style={{ color: "var(--text-muted)" }}>
-            <Icon src="/bulb.png" fallback="💡" className="h-4 w-4 mr-1" />Tech Escalation messages automatically end with signature <code className="text-[#4cd34c]">#{currentAgent?.agent_name || ""}</code>.
+          </div>
+          <p className="text-sm text-[var(--text-muted)]">{globalThis.chrome?.runtime?.id ? "Click to insert into Telegram Web or copy elsewhere." : "Click the preview to copy the message."}</p>
+          <button type="button" aria-label="Use Telegram message"
+            disabled={!generatedMsg || !activeTemplate}
+            onClick={event => insertTemplate(generatedMsg, "Telegram message copied", activeTemplate.id, true, event.shiftKey)}
+            className="flex items-start w-full min-h-[10rem] p-4 text-left rounded-2xl font-mono [overflow-wrap:anywhere] border border-[var(--field-border)] bg-[var(--field-bg)] text-sm leading-relaxed whitespace-pre-wrap break-words hover:border-[#4cd34c] focus-visible:outline-[#4cd34c] active:bg-[#4cd34c]/10">
+            {generatedMsg || "Choose an escalation template"}
+          </button>
+          <p className="text-xs italic text-[var(--text-muted)]">
+            <Icon src="/bulb.png" fallback="💡" className="inline-block h-4 w-4 mr-1" />
+            Tech Escalation messages automatically end with signature{" "}
+            <code className="text-[var(--section-arrow)]">#{currentAgent.agent_name}</code>.
           </p>
         </div>
 
@@ -490,11 +551,11 @@ export default function TechEscalation({
 
           <button
             type="button"
-            onClick={() => setValues({})}
+            onClick={() => {pending.current++; setFeedback(null); setValues({});}}
             className="w-full rounded-xl border py-2 text-sm font-medium transition hover:opacity-90"
             style={{ borderColor: "var(--badge-border)", color: "var(--neutral-text)", backgroundColor: "var(--neutral-bg)" }}
           >
-            Clear Input Parameters
+            Clear Customer-Specific Details
           </button>
         </div>
       </div>

@@ -77,7 +77,7 @@ export function usePrivateNotes({ currentAgent, showToast, refreshSuggestions })
         setDbCustomCategories(names);
       }
     } catch (e) {
-      console.error("Failed to load private notes:", e);
+      console.error("Failed to load sticky notes:", e);
     } finally {
       if (request === requestId.current) setLoading(false);
     }
@@ -119,7 +119,7 @@ export function usePrivateNotes({ currentAgent, showToast, refreshSuggestions })
     }
   };
 
-  // High-frequency private notes (used 150+ times in a single day, not yet submitted as team suggestion)
+  // High-frequency sticky notes (used 150+ times in a single day, not yet submitted as team suggestion)
   const frequentNotes = useMemo(() => {
     return privateNotes.filter((n) => (n.use_count || 0) >= DAILY_SUGGESTION_THRESHOLD && !n.submitted_as_suggestion);
   }, [privateNotes]);
@@ -128,17 +128,17 @@ export function usePrivateNotes({ currentAgent, showToast, refreshSuggestions })
     try {
       const fullPayload = {
         agent_initials: agentInitials,
-        category: "Personal Notes",
+        category: "General",
         category_type: "customer_reply",
         ...payload,
       };
       const rawRes = await createPrivateNoteApi(fullPayload, agentInitials);
       const newNote = formatNote(rawRes);
       setPrivateNotes((prev) => [newNote, ...prev]);
-      if (showToast) showToast("🔒 Private note created!", "success");
+      if (showToast) showToast("🔒 Sticky note created!", "success");
       return newNote;
     } catch (e) {
-      if (showToast) showToast(e.message || "Failed to create private note", "error");
+      if (showToast) showToast(e.message || "Failed to create sticky note", "error");
       throw e;
     }
   };
@@ -149,10 +149,10 @@ export function usePrivateNotes({ currentAgent, showToast, refreshSuggestions })
       const rawRes = await updatePrivateNoteApi(numericId, payload, agentInitials);
       const updated = formatNote(rawRes);
       setPrivateNotes((prev) => prev.map((n) => (getRawId(n.id) === numericId ? updated : n)));
-      if (showToast) showToast("🔒 Private note updated!", "success");
+      if (showToast) showToast("🔒 Sticky note updated!", "success");
       return updated;
     } catch (e) {
-      if (showToast) showToast(e.message || "Failed to update private note", "error");
+      if (showToast) showToast(e.message || "Failed to update sticky note", "error");
       throw e;
     }
   };
@@ -163,9 +163,9 @@ export function usePrivateNotes({ currentAgent, showToast, refreshSuggestions })
       await deletePrivateNoteApi(numericId, agentInitials);
       setPrivateNotes((prev) => prev.filter((n) => getRawId(n.id) !== numericId));
       if (promptBannerNote && getRawId(promptBannerNote.id) === numericId) setPromptBannerNote(null);
-      if (showToast) showToast("🗑️ Private note deleted", "info");
+      if (showToast) showToast("🗑️ Sticky note deleted", "info");
     } catch (e) {
-      if (showToast) showToast(e.message || "Failed to delete private note", "error");
+      if (showToast) showToast(e.message || "Failed to delete sticky note", "error");
       throw e;
     }
   };
@@ -183,7 +183,7 @@ export function usePrivateNotes({ currentAgent, showToast, refreshSuggestions })
       }
       return updated;
     } catch (e) {
-      console.error("Failed to track private note usage:", e);
+      console.error("Failed to track sticky note usage:", e);
     }
   };
 
@@ -223,12 +223,12 @@ export function usePrivateNotes({ currentAgent, showToast, refreshSuggestions })
 
   const exportPrivateNotes = (format = "json") => {
     if (!privateNotes || privateNotes.length === 0) {
-      if (showToast) showToast("No personal notes to export", "info");
+      if (showToast) showToast("No sticky notes to export", "info");
       return;
     }
     const cleanNotes = privateNotes.map((n) => ({
       name: n.name,
-      category: n.category || "Personal Notes",
+      category: n.category || "General",
       category_type: n.category_type || "customer_reply",
       body: n.body,
       placeholder_config: n.placeholder_config || null,
@@ -269,7 +269,7 @@ export function usePrivateNotes({ currentAgent, showToast, refreshSuggestions })
 
   const importPrivateNotes = async (importedList) => {
     if (!Array.isArray(importedList) || importedList.length === 0) {
-      if (showToast) showToast("No valid personal notes found in file", "error");
+      if (showToast) showToast("No valid sticky notes found in file", "error");
       return;
     }
     setLoading(true);
@@ -277,8 +277,8 @@ export function usePrivateNotes({ currentAgent, showToast, refreshSuggestions })
     try {
       for (const item of importedList) {
         if (!item.name || !item.body) continue;
-        const cat = (item.category || "Personal Notes").trim();
-        if (cat !== "Personal Notes" && !dbCustomCategories.includes(cat)) {
+        const cat = (item.category || "General").trim();
+        if (cat !== "General" && !dbCustomCategories.includes(cat)) {
           await handleCreateCategory(cat);
         }
         await handleCreateNote({
@@ -291,9 +291,9 @@ export function usePrivateNotes({ currentAgent, showToast, refreshSuggestions })
         successCount++;
       }
       await refreshPrivateNotes();
-      if (showToast) showToast(`📥 Successfully imported ${successCount} personal notes!`, "success");
+      if (showToast) showToast(`📥 Successfully imported ${successCount} sticky notes!`, "success");
     } catch (e) {
-      console.error("Error importing private notes:", e);
+      console.error("Error importing sticky notes:", e);
       if (showToast) showToast(`Imported ${successCount} notes with some errors`, "warning");
     } finally {
       setLoading(false);
@@ -349,7 +349,7 @@ export function parseNotesFile(fileContent, fileName = "") {
         result.push({
           name,
           body,
-          category: catIdx !== -1 && row[catIdx] ? row[catIdx] : "Personal Notes",
+          category: catIdx !== -1 && row[catIdx] ? row[catIdx] : "General",
           category_type: typeIdx !== -1 && row[typeIdx] ? row[typeIdx] : "customer_reply",
         });
       }

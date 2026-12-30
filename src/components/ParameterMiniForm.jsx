@@ -1,3 +1,5 @@
+import { useChatSelection } from "../hooks/useChatSelection";
+import { fieldPaste, normalizeChatValue, escalationSource } from "../utils/escalation";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { getDateAutoValues, resolveConditionalMappings, formatDateTimeString, sanitizeAccountNumber, toHTMLDateValue, toHTMLTimeValue } from "../services/api";
 import { processExtractableFields } from "../services/extractableFieldService";
@@ -163,7 +165,7 @@ export default function ParameterMiniForm({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  if (nothingToAsk || !template) return null;
+
 
   const handleFieldChange = (ph, newText) => {
     let textToSet = newText;
@@ -195,6 +197,33 @@ export default function ParameterMiniForm({
     return { controlType, dynamicOpts, isDayField, isMonthNumberField };
   };
 
+  const [chosen, setChosen] = useState(null);
+  const [selectionError, setSelectionError] = useState("");
+  const candidates = displayedFields.filter(f => {
+    const {controlType} = controlTypeOf(f.ph, f.customCfg);
+    return !f.hasVal && !["combobox","time_units_select"].includes(controlType);
+  });
+  const target = candidates.find(f => f.ph === chosen) || candidates[0];
+  const {ready, source} = useChatSelection(!nothingToAsk && !!template, text => {
+    if (!target) return;
+    const chat=escalationSource(source.current?.url)==="chat";
+    if (chat) text=normalizeChatValue(text);
+    const account=chat && /^((263|0)?7\d{8})$/.test(text) &&
+      displayedFields.filter(f=>/account_number|phone|mobile/i.test(f.ph));
+    if (account?.length && (account.length!==1 || !candidates.includes(account[0]))) return;
+    const {ph, customCfg} = account?.[0] || target;
+    const {controlType, isDayField, isMonthNumberField} = controlTypeOf(ph, customCfg);
+    const result = fieldPaste(text, ph, isDayField ? "day" : isMonthNumberField ? "month" : controlType);
+    if (result.error) {
+      setSelectionError(result.error);
+      return;
+    }
+    setSelectionError("");
+    handleFieldChange(ph, result.value);
+    setChosen(null);
+  });
+  if (nothingToAsk || !template) return null;
+
   // A field blocks "Copy" only when it is Always Visible, empty, and not allowed to stay empty.
   const missingRequired = displayedFields.filter((f) => {
     const { controlType } = controlTypeOf(f.ph, f.customCfg);
@@ -209,12 +238,10 @@ export default function ParameterMiniForm({
 
   const handleConfirm = async () => {
     if (missingRequired.length > 0) return;
-    if (await copyText?.(previewMsg, copyToast, template.id)) onClose?.();
+    if (await copyText?.(previewMsg, copyToast, template.id, false, false, source.current)) onClose?.();
   };
 
-  const confirmLabel = skippedFields.length > 0
-    ? `Continue without providing ${skippedFields.map((f) => `'${f.ph.replace(/^:/, "")}'`).join(", ")}`
-    : "Copy message";
+  const confirmLabel = skippedFields.length ? "Skip optional fields" : "Use reply";
 
   return (
     <div
@@ -232,7 +259,7 @@ export default function ParameterMiniForm({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-base font-bold truncate" title={template.name}>{template.name}</h3>
-            <p className="text-xs" style={{ color: "var(--text-muted)" }}>Fill in the response parameters for this reply.</p>
+            <p className="text-xs" style={{ color: "var(--text-muted)" }}>{ready && target ? (escalationSource(source.current?.url)==="chat" ? "Double-click a value in chat. For a phrase, highlight it first, then double-click it." : "Double-click a word or highlight text in the chat to fill the marked field.") : "Review the details before using this reply."}</p>
           </div>
           <button
             type="button"
@@ -269,10 +296,13 @@ export default function ParameterMiniForm({
               options = ["Elephant", "Rhino", "Lion", "Buffalo", "Leopard"];
             }
             return (
-          <div key={ph}>
+          <div key={ph} onFocusCapture={() => { setChosen(ph); setSelectionError(""); }}
+            onChangeCapture={() => setSelectionError("")}
+            className={ready && target?.ph === ph ? "rounded-xl ring-1 ring-[#4cd34c] ring-offset-2 ring-offset-[var(--app-bg)]" : ""}>
             <div className="mb-1">
               <span className="text-xs capitalize font-medium flex items-center gap-1.5" style={{ color: "var(--text-muted)" }}>
                 {ph.replace("_", " ")}:
+                  {ready && target?.ph === ph && <span className="text-[10px] normal-case text-[var(--section-arrow)]">From chat</span>}
                   {skippable && <span className="text-[10px] font-normal opacity-70">(optional)</span>}
               </span>
             </div>
@@ -467,6 +497,7 @@ export default function ParameterMiniForm({
           </div>
         </div>
 
+        {selectionError && <p role="status" className="text-xs text-[var(--subsection)]">{selectionError}</p>}
         {missingRequired.length > 0 && (
           <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
             Fill in {missingRequired.map((f) => niceName(f.ph)).join(", ")} to continue.
@@ -486,10 +517,10 @@ export default function ParameterMiniForm({
             type="button"
             onClick={handleConfirm}
             disabled={missingRequired.length > 0}
-            className="flex-1 rounded-xl bg-[linear-gradient(135deg,#4cd34c_0%,#0f9b00_100%)] px-4 py-2.5 text-sm font-bold text-[#071007] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="min-w-0 flex-1 rounded-xl bg-[linear-gradient(135deg,#4cd34c_0%,#0f9b00_100%)] px-4 py-2.5 text-sm font-bold text-[#071007] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             <Icon src="/save.png" fallback="📋" className="h-4 w-4" />
-            <span className="truncate">{confirmLabel}</span>
+            <span>{confirmLabel}</span>
           </button>
         </div>
       </div>

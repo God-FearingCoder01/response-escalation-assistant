@@ -129,7 +129,7 @@ def create_private_note(
             name=note.name,
             body=note.body,
             category_type=note.category_type or "customer_reply",
-            category=note.category or "Personal Notes",
+            category=note.category or "General",
             subcategory=note.subcategory,
             placeholder_config=note.placeholder_config,
             use_count=note.use_count or 0,

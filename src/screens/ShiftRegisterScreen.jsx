@@ -585,10 +585,10 @@ export default function ShiftRegisterScreen({
           </div>
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight" style={{ color: "var(--app-text)" }}>
-              Shift Issue Register (SIR)
+              Shift register
             </h1>
             <p className="text-xs font-medium text-[var(--text-muted)] mt-0.5">
-              Operational Intelligence Dashboard & Multi-Shift Issue Archive for Team Operations.
+              Track open issues and hand them over to the next shift.
             </p>
           </div>
         </div>

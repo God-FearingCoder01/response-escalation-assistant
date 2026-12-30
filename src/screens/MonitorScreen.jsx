@@ -248,22 +248,9 @@ export default function MonitorScreen({
 
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
           <div>
-            <div
-              className="mb-2 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wider"
-              style={{
-                borderColor: "var(--badge-border)",
-                backgroundColor: "var(--badge-bg)",
-                color: "#4cd34c",
-              }}
-            >
-              <img src="/building.png" alt="Building" className="h-4 w-4 object-contain" /> ORGANIZATION MONITOR & MANAGEMENT
-            </div>
-            <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl" style={{ color: "var(--app-text)" }}>
-              Organization Hub
-            </h2>
-            <p className="mt-2 text-sm max-w-2xl" style={{ color: "var(--header-muted)" }}>
-              Manage multi-tenant organizations, configure slug endpoints (e.g. <code className="text-[#4cd34c] bg-black/30 px-2 py-0.5 rounded font-mono">/default</code>), monitor health metrics, and launch dedicated assistant environments.
-            </p>
+            <div className="flex items-center gap-3"><img src="/REA.png" alt="REA" width="38"/>
+              <h1 className="text-2xl font-bold">Organizations</h1></div>
+            <p className="mt-2 text-sm text-[var(--text-muted)]">Manage workspaces, access and support requests.</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">

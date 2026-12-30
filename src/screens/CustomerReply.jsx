@@ -28,6 +28,7 @@ export default function CustomerReply({
   generatedMsg,
   generateMessage,
   copyText,
+  insertTemplate = copyText,
   privateNotesHook,
 }) {
   const [translatedText, setTranslatedText] = useState("");
@@ -196,7 +197,7 @@ export default function CustomerReply({
                       }
                       const msgToCopy = generateMessage ? generateMessage({}, t) : (t.body || "");
                       if (msgToCopy && copyText) {
-                        copyText(msgToCopy, "Customer reply copied to clipboard! 📋", t.id);
+                        insertTemplate(msgToCopy, "Customer reply copied to clipboard! 📋", t.id);
                       }
                     }}
                     className={`p-3 rounded-2xl border cursor-pointer transition flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 ${
@@ -388,7 +389,7 @@ export default function CustomerReply({
           setValues={setValues}
           currentAgent={currentAgent}
           generateMessage={generateMessage}
-          copyText={copyText}
+          copyText={insertTemplate}
           copyToast="Customer reply copied to clipboard! 📋"
           initialShowHidden={paramForm.showHidden}
           onClose={() => setParamForm(null)}

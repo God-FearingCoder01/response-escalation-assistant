@@ -481,3 +481,20 @@ def test_authenticated_translation_works_and_uses_session():
 
 
 
+
+
+def test_browser_shift_resume_and_sign_out():
+    with TestClient(app, base_url="https://testserver") as browser:
+        headers = get_agent_admin_headers()
+        path = "/agents/shift"
+        assert browser.post(path, headers=headers).status_code == 403
+        headers.update({"Sec-Fetch-Site": "same-origin", "X-REA-Shift": "start"})
+        start = browser.post(path, headers=headers)
+        assert start.status_code == 200
+        assert "HttpOnly" in start.headers["set-cookie"]
+        token = headers.pop("X-Agent-Token")
+        headers.update({"X-REA-Shift": "resume", "X-REA-Session": start.json()["id"]})
+        assert browser.post(path, headers=headers).json()["token"] == token
+        assert browser.post(path, headers={**headers, "X-REA-Session": "wrong"}).status_code == 401
+        assert browser.post(path, headers={**headers, "X-REA-Shift": "end"}).status_code == 200
+        assert browser.post(path, headers=headers).status_code == 401

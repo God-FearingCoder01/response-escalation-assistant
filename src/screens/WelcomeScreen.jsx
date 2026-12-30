@@ -1,90 +1,51 @@
+import { useState } from "react";
 import { DEFAULT_AGENTS } from "../services/api";
 
-export default function WelcomeScreen({
-  activeScreen,
-  currentAgent,
-  agents,
-  handleSelectAgent,
-}) {
+const colors = ["bg-emerald-400/15", "bg-sky-400/15", "bg-violet-400/15", "bg-rose-400/15"];
+
+export default function WelcomeScreen({activeScreen,currentAgent,agents,handleSelectAgent}) {
+  const [query,setQuery]=useState("");
   if (currentAgent && activeScreen !== "welcome") return null;
+  const active=(Array.isArray(agents) && agents.length ? agents : DEFAULT_AGENTS)
+    .filter(agent=>agent.is_active!==false);
+  const matches=active.filter(agent=>[agent.agent_name,agent.agent_initials,agent.agent]
+    .some(value=>value?.toLowerCase().includes(query.trim().toLowerCase())));
 
-  const agentList = Array.isArray(agents) && agents.length > 0 ? agents : DEFAULT_AGENTS;
-  const activeAgentList = agentList.filter((a) => a.is_active !== false);
-
-  return (
-    <section className="max-w-6xl mx-auto py-8">
-      <div className="text-center mb-10 flex flex-col items-center justify-center">
-        <img
-          src="/REA.png"
-          alt="REA Logo"
-          className="h-16 w-16 mb-4 object-contain rounded-2xl shadow-xl border border-[#4cd34c]/30"
-        />
-        <span
-          className="inline-block rounded-full border px-4 py-1 text-xs uppercase tracking-widest mb-3"
-          style={{
-            borderColor: "var(--badge-border)",
-            backgroundColor: "var(--badge-bg)",
-            color: "var(--badge-text)",
-          }}
-        >
-          AGENT AUTHENTICATION
+  return <section className="max-w-2xl mx-auto px-1 pb-6">
+    <div className="relative overflow-hidden pt-7 pb-5">
+      <svg aria-hidden="true" viewBox="0 0 116 80" className="absolute right-0 top-1 w-[32%] max-w-32 text-[var(--section-arrow)]" fill="none" stroke="currentColor">
+        {Array.from({length:14},(_,i)=><path key={i} opacity={0.16+i*.043}
+          d={`M 0 ${34+i*2} C 45 ${-12+i*2}, 65 ${110-i*4}, 124 ${10+i*3}`}/>)}
+      </svg>
+      <h1 className="relative text-3xl font-bold tracking-tight">Welcome</h1>
+      <p className="relative text-sm text-[var(--text-muted)] mt-2">Choose your profile to sign in with your PIN.</p>
+    </div>
+    <div className="flex items-center gap-2.5 rounded-xl border border-[var(--field-border)] bg-[var(--field-bg)] px-3 focus-within:border-[var(--section-arrow)]">
+      <svg aria-hidden="true" className="w-5 h-5 shrink-0 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      <input type="search" value={query} aria-label="Search profiles" placeholder="Search by name or initials" autoComplete="off"
+        className="bg-transparent text-sm w-full min-w-0 py-3 outline-none"
+        onChange={e=>setQuery(e.target.value)}
+        onKeyDown={e=>{
+          if(e.key==="Escape") setQuery("");
+          if(e.key==="Enter" && matches.length===1 && !e.nativeEvent.isComposing) handleSelectAgent(matches[0]);
+        }}/>
+    </div>
+    <h2 className="mt-6 mb-2 flex justify-between items-center text-xs font-semibold text-[var(--text-muted)]">
+      <span>Agent profiles</span><span aria-live="polite">{matches.length}</span>
+    </h2>
+    <div className="rounded-2xl border border-[var(--panel-border)] bg-[var(--panel-bg)] divide-y divide-[var(--panel-border)] overflow-hidden">
+      {matches.map(agent=><button type="button" key={agent.id} onClick={()=>handleSelectAgent(agent)}
+        className="group flex w-full text-left items-center gap-3 px-3 py-3.5 transition-colors hover:bg-[#4cd34c]/10 focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--section-arrow)]">
+        <span className={`shrink-0 grid place-items-center h-11 w-11 rounded-full text-sm font-bold ${agent.is_admin?"bg-amber-400/15":colors[(agent.agent_initials?.charCodeAt(0)||0)%4]}`}>{agent.agent_initials}</span>
+        <span className="flex-1 min-w-0">
+          <span className="block font-bold text-[15px] break-words">{agent.agent_name}</span>
+          <span className="block text-xs mt-0.5 text-[var(--text-muted)]">{agent.is_admin?"System admin":"Support agent"}</span>
         </span>
-        <h2 className="text-3xl font-extrabold md:text-4xl mb-3" style={{ color: "var(--app-text)" }}>
-          Select Your Agent Profile
-        </h2>
-        <p className="max-w-xl mx-auto text-base" style={{ color: "var(--text-muted)" }}>
-          Welcome to Response & Escalation Assistant. Choose your profile and enter your PIN.
-        </p>
-      </div>
-
-      {/* BLOCK CARDS: THREE IN A ROW GRID */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {activeAgentList.map((agent) => (
-          <div
-            key={agent.id}
-            onClick={() => handleSelectAgent(agent)}
-            className="group cursor-pointer rounded-3xl border p-6 shadow-[var(--panel-shadow)] backdrop-blur transition-all duration-300 hover:-translate-y-1.5 hover:border-[#4cd34c] flex flex-col justify-between relative overflow-hidden"
-            style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}
-          >
-            <div className="absolute top-0 right-0 h-24 w-24 bg-[radial-gradient(circle,rgba(76,211,76,0.15)_0%,transparent_70%)] pointer-events-none group-hover:scale-150 transition-transform" />
-
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <div
-                  className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#32324a_0%,#11111e_100%)] text-lg font-bold text-[#4cd34c] border shadow-md group-hover:scale-110 transition-transform"
-                  style={{ borderColor: "var(--badge-border)" }}
-                >
-                  {agent.agent_initials}
-                </div>
-                {agent.is_admin ? (
-                  <span className="rounded-full border px-2.5 py-0.5 text-[10px] uppercase font-bold tracking-wider text-[#f1c84b] border-[#f1c84b]/40 bg-[#f1c84b]/10 flex items-center gap-1">
-                    System Admin
-                    <img src="/lock.png" alt="Lock" className="h-3 w-3 shrink-0 object-contain" />
-                  </span>
-                ) : (
-                  <span
-                    className="rounded-full border px-2.5 py-0.5 text-[10px] uppercase tracking-wider text-[var(--text-muted)]"
-                    style={{ borderColor: "var(--badge-border)" }}
-                  >
-                    Support Agent
-                  </span>
-                )}
-              </div>
-
-              <h3 className="text-xl font-bold mb-6" style={{ color: "var(--app-text)" }}>
-                {agent.agent_name}
-              </h3>
-            </div>
-
-            <button
-              type="button"
-              className="w-full rounded-xl bg-[linear-gradient(135deg,#4cd34c_0%,#0f9b00_100%)] py-2.5 text-center text-sm font-semibold text-[#071007] shadow-lg group-hover:shadow-[0_8px_25px_rgba(15,155,0,0.4)] transition-all"
-            >
-              Authenticate with PIN →
-            </button>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5 text-[var(--text-muted)] group-hover:text-[var(--section-arrow)]"><path d="m7 5 5 5-5 5"/></svg>
+      </button>)}
+      {!matches.length && <div className="p-5 text-center text-sm">No profiles found.
+        {query && <button className="ml-2 underline" onClick={()=>setQuery("")}>Clear search</button>}
+      </div>}
+    </div>
+  </section>;
 }

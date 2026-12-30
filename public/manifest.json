@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "REA",
-  "version": "1.0.3",
+  "version": "1.0.25",
   "description": "Response and Escalation Assistant",
   "minimum_chrome_version": "114",
   "permissions": [
@@ -12,6 +12,7 @@
     "clipboardRead"
   ],
   "host_permissions": [
+    "https://usd-win.betfounders.com/*",
     "https://web.whatsapp.com/*",
     "https://*.facebook.com/*",
     "https://*.messenger.com/*",
@@ -38,6 +39,7 @@
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
   },
   "content_scripts": [
+    {"matches":["https://usd-win.betfounders.com/*"],"js":["escalationSelection.js"]},
     {
       "matches": [
         "https://web.whatsapp.com/*",
@@ -49,7 +51,7 @@
         "https://*.winbucks.co.zw/*"
       ],
       "js": [
-        "content.js"
+        "replyComposer.js", "content.js"
       ],
       "css": [
         "content.css"

@@ -41,7 +41,7 @@
 ### 🔐 Agent Profile Authentication
 - **PIN Required for Every Profile**: Each agent profile requires a 4-digit PIN; new or reset profiles start with `0000` and must choose a new PIN before entering the workspace.
 - **Server-Verified Sessions**: PINs are salted and hashed in the backend. Successful sign-in creates a short-lived, company-bound session; protected APIs reject requests that do not carry it.
-- **Automatic Locking**: Sessions lock after 15 minutes of inactivity and expire after the configured session lifetime.
+- **Shift sessions**: One PIN per nine-hour session, with no idle timer. Set AGENT_SESSION_EXPIRE_HOURS=9 on the server. The same-origin website and extension each resume their own verified session until expiry, sign-out or browser shutdown. Always sign out before handing over a shared computer.
 
 ### ⚡ Tech Escalation Center
 - **Telegram Escalations**: Purpose-built builder for technical incident reports and channel escalations.
@@ -226,3 +226,7 @@ technical escalation without leaving REA. It supports Gemini, OpenAI and Anthrop
 ## 📄 License
 Distributed under the MIT License. See `LICENSE` for details.
 
+
+### Website shift sessions
+
+Serve the website and API on the same HTTPS origin. Deploy the frontend and backend together and set `AGENT_SESSION_EXPIRE_HOURS=9` in the deployment environment. The website uses a SameSite Strict, HttpOnly session cookie scoped to `/agents/shift`. A non-secret tab identifier synchronizes sign-out. Closing and reopening a tab keeps the original expiry, subject to the browser retaining the cookie. Separate-origin development builds retain tab-only sessions. The Chrome extension uses Chrome session storage independently. Sign out on both surfaces before handing over a shared workstation.

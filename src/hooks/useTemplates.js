@@ -32,7 +32,7 @@ export function useTemplates({ apiStatus, activeScreen, currentAgent, favoriteId
   const [selectedCustId, setSelectedCustId] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedSubcategory, setSelectedSubcategory] = useState("All");
-  const [replyChannel, setReplyChannel] = useState("signed"); // "signed" | "unsigned"
+  const [replyChannel, setReplyChannel] = useState("unsigned"); // "signed" | "unsigned"
   const [searchQuery, setSearchQuery] = useState("");
 
   // Quick Access screen states
@@ -55,11 +55,14 @@ export function useTemplates({ apiStatus, activeScreen, currentAgent, favoriteId
   const requestId = useRef(0);
   const [saving, setSaving] = useState(false);
   const session = currentAgent && JSON.stringify([currentAgent.company_id, currentAgent.id, currentAgent.agent_initials]);
+  const [replyStatus, setReplyStatus] = useState("loading");
   const refreshTemplates = async () => {
     if (!session || apiStatus !== "online") return false;
     const request = ++requestId.current;
+    setReplyStatus("loading");
     const rows = await fetchTemplatesApi().catch(() => null);
     if (request !== requestId.current) return false;
+    setReplyStatus(Array.isArray(rows) ? "ready" : "failed");
     if (!Array.isArray(rows)) {
       showToast("Template refresh failed. Please retry.");
       return false;
@@ -69,6 +72,7 @@ export function useTemplates({ apiStatus, activeScreen, currentAgent, favoriteId
   };
 
   useEffect(() => {
+    setReplyStatus("loading");
     setTemplates([]);
     handleResetTemplateForm();
   }, [session]);
@@ -107,10 +111,12 @@ export function useTemplates({ apiStatus, activeScreen, currentAgent, favoriteId
     setSelectedTechId(null);
     setSelectedCustId(null);
     setSelectedQuickId(null);
+    setReplyChannel("unsigned");
+    setQuickTab("favorites");
     setSearchQuery("");
     setSelectedCategory("All");
     setSelectedSubcategory("All");
-  }, [currentAgent?.agent_initials]);
+  }, [currentAgent?.company_id, currentAgent?.id, currentAgent?.agent_initials]);
 
   // Categorized template lists
   const techTemplates = useMemo(
@@ -511,6 +517,7 @@ export function useTemplates({ apiStatus, activeScreen, currentAgent, favoriteId
     saving,
     templates,
     setTemplates,
+    replyStatus: apiStatus === "offline" ? "offline" : replyStatus,
     refreshTemplates,
     selectedTechId,
     setSelectedTechId,
