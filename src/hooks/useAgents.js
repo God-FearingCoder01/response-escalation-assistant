@@ -1,3 +1,4 @@
+import { landingScreen } from "../utils/escalation";
 import { useState, useEffect, useRef } from "react";
 import {
   AGENT_KEY,
@@ -17,27 +18,20 @@ import {
   generateInitials,
 } from "../services/api";
 
-function getSessionExpiryMs(token) {
-  try {
-    const encoded = token.split(".")[0].replace(/-/g, "+").replace(/_/g, "/");
-    return JSON.parse(window.atob(encoded)).exp * 1000;
-  } catch {
-    return Date.now() + 8 * 60 * 60 * 1000;
-  }
-}
+import {WEB_SHIFT, webWorkspace, SHIFT_KEY, cacheShift, clearPanel, deadline, endShift, readShift, saveShift, shiftStore} from "../utils/shiftSession";
 
-export function useAgents({ apiStatus, showToast }) {
+export function useAgents({ apiStatus, showToast, resetPanel }) {
   const [agents, setAgents] = useState([]);
   const [currentAgent, setCurrentAgent] = useState(null);
 
   const [activeScreen, setActiveScreen] = useState(() =>
-    currentAgent ? "tech_escalation" : "welcome"
+    currentAgent ? "quick_access" : "welcome"
   );
 
   // Redirection safety check: redirect non-admin agents away from admin dashboard
   useEffect(() => {
     if (activeScreen === "admin" && currentAgent && !currentAgent.is_admin) {
-      setActiveScreen("tech_escalation");
+      setActiveScreen("quick_access");
     }
   }, [activeScreen, currentAgent]);
 
@@ -108,58 +102,72 @@ export function useAgents({ apiStatus, showToast }) {
     loadAgents();
   }, [apiStatus, adminSessionKey]);
 
+  const [restoring,setRestoring]=useState(true);
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    window.localStorage.removeItem(AGENT_KEY);
-    const storedToken = window.sessionStorage.getItem(AGENT_TOKEN_KEY);
-    let storedAgent = null;
-    try { storedAgent = JSON.parse(window.sessionStorage.getItem(AGENT_KEY) || "null"); } catch (e) {}
-    if (!storedToken || !storedAgent) {
-      window.sessionStorage.removeItem(AGENT_TOKEN_KEY);
-      window.sessionStorage.removeItem(AGENT_KEY);
-      return;
-    }
-    let active = true;
-    fetchAgentSessionApi().then((session) => {
+    let active=true;
+    localStorage.removeItem(AGENT_KEY);
+    async function restore(){
+      const shift=await readShift();
       if (!active) return;
-      if (session?.valid) {
-        setCurrentAgent(storedAgent);
-        setActiveScreen("tech_escalation");
-      } else {
-        window.sessionStorage.removeItem(AGENT_TOKEN_KEY);
-        window.sessionStorage.removeItem(AGENT_KEY);
+      const {agent,token}=shift || {};
+      if (!agent || deadline(token)<=Date.now()) {
+        clearPanel();
+        if (token && shiftStore()) {
+          const latest=await readShift();
+          if (active && latest?.token===token) await shiftStore().remove(SHIFT_KEY);
+        }
+        return;
       }
-    }).catch(() => {
+      cacheShift(agent,token);
+      const session=await fetchAgentSessionApi();
       if (!active) return;
-      window.sessionStorage.removeItem(AGENT_TOKEN_KEY);
-      window.sessionStorage.removeItem(AGENT_KEY);
-    });
-    return () => { active = false; };
-  }, []);
+      if (!session?.valid || session.agent_initials!==agent.agent_initials.toUpperCase() ||
+          String(session.company_id)!==String(agent.company_id)) {
+        await endShift();
+        return;
+      }
+      const screen=await landingScreen();
+      const latest=await readShift();
+      if (!active) return;
+      if (latest?.token!==token || deadline(token)<=Date.now()) return clearPanel();
+      setCurrentAgent({...agent,agent_name:session.agent_name,is_admin:session.is_admin});
+      setActiveScreen(screen);
+    }
+    restore().catch(()=>{if(active) clearPanel();}).finally(()=>{if(active) setRestoring(false);});
+    return ()=>{active=false;};
+  },[]);
 
-  useEffect(() => {
-    if (!currentAgent || typeof window === "undefined") return;
-    let idleTimer;
-    const expiresAt = getSessionExpiryMs(window.sessionStorage.getItem(AGENT_TOKEN_KEY) || "");
-    const lockSession = () => {
-      window.sessionStorage.removeItem(AGENT_KEY);
-      window.sessionStorage.removeItem(AGENT_TOKEN_KEY);
+  useEffect(()=>{
+    if (!currentAgent) return;
+    const token=sessionStorage.getItem(AGENT_TOKEN_KEY);
+    const expires=deadline(token);
+    const lock=()=>{
+      if (sessionStorage.getItem(AGENT_TOKEN_KEY)!==token) return;
       setCurrentAgent(null);
       setActiveScreen("welcome");
+      endShift().then(resetPanel);
     };
-    const resetTimer = () => {
-      window.clearTimeout(idleTimer);
-      idleTimer = window.setTimeout(lockSession, 15 * 60 * 1000);
+    const check=()=>{
+      if(Date.now()>=expires || (webWorkspace() && localStorage.getItem(WEB_SHIFT)!==sessionStorage.getItem(WEB_SHIFT))) lock();
     };
-    const maxSessionTimer = window.setTimeout(lockSession, Math.max(0, expiresAt - Date.now()));
-    ["pointerdown", "keydown", "touchstart", "mousemove"].forEach((event) => window.addEventListener(event, resetTimer, { passive: true }));
-    resetTimer();
-    return () => {
-      window.clearTimeout(idleTimer);
-      window.clearTimeout(maxSessionTimer);
-      ["pointerdown", "keydown", "touchstart", "mousemove"].forEach((event) => window.removeEventListener(event, resetTimer));
+    window.addEventListener("storage",check);
+    const changed=(changes,area)=>{
+      if(area==="session" && changes[SHIFT_KEY]?.oldValue?.token===token &&
+         changes[SHIFT_KEY]?.newValue?.token!==token) lock();
     };
-  }, [currentAgent]);
+    const timer=setTimeout(lock,Math.max(0,expires-Date.now()));
+    const events=globalThis.chrome?.storage?.onChanged;
+    events?.addListener(changed);
+    window.addEventListener("focus",check);
+    document.addEventListener("visibilitychange",check);
+    return ()=>{
+      clearTimeout(timer);
+      events?.removeListener(changed);
+      window.removeEventListener("storage",check);
+      window.removeEventListener("focus",check);
+      document.removeEventListener("visibilitychange",check);
+    };
+  },[currentAgent, resetPanel]);
 
   // Agent profiles all require server-side PIN verification before protected data can load.
   const handleSelectAgent = (agent) => {
@@ -190,18 +198,18 @@ export function useAgents({ apiStatus, showToast }) {
         setShowPinSetupModal(true);
         return;
       }
-      finishAgentLogin(res.agent || pendingAdminAgent, res.token);
+      await finishAgentLogin(res.agent || pendingAdminAgent, res.token);
     } catch (err) {
       setPinError(err instanceof Error ? err.message : "PIN verification failed.");
       setPinDigits(["", "", "", ""]);
     }
   };
 
-  const finishAgentLogin = (agent, token) => {
+  const finishAgentLogin = async (agent, token) => {
     if (!token) throw new Error("The server did not establish an authenticated session.");
+    const screen = await landingScreen();
+    await saveShift(agent,token);
     setCurrentAgent(agent);
-    window.sessionStorage.setItem(AGENT_KEY, JSON.stringify(agent));
-    window.sessionStorage.setItem(AGENT_TOKEN_KEY, token);
     window.sessionStorage.removeItem("rea_agent_setup_session_v1");
     window.localStorage.removeItem(AGENT_KEY);
     window.localStorage.removeItem(ADMIN_TOKEN_KEY);
@@ -212,7 +220,7 @@ export function useAgents({ apiStatus, showToast }) {
     setShowPinSetupModal(false);
     setPendingAdminAgent(null);
     setPinDigits(["", "", "", ""]);
-    setActiveScreen("tech_escalation");
+    setActiveScreen(screen);
     showToast(`Welcome, ${agent.agent_name}!`, "success", "/unlocked.png");
   };
 
@@ -222,7 +230,7 @@ export function useAgents({ apiStatus, showToast }) {
       const agent = pendingAdminAgent;
       const setupToken = window.sessionStorage.getItem(AGENT_TOKEN_KEY);
       const result = await changeAgentPinApi(agent.agent_initials, "", newPin, setupToken);
-      finishAgentLogin(result.agent || agent, result.token);
+      await finishAgentLogin(result.agent || agent, result.token);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to save your PIN.";
       if (/expired|no longer valid|already been used/i.test(message)) {
@@ -243,8 +251,7 @@ export function useAgents({ apiStatus, showToast }) {
     if (apiStatus === "offline") throw new Error("The server is unavailable. Connect to the network and try again.");
     const result = await changeAgentPinApi(currentAgent.agent_initials, currentPin, newPin);
     if (!result.token || !result.agent) throw new Error("The server could not update your PIN.");
-    window.sessionStorage.setItem(AGENT_TOKEN_KEY, result.token);
-    window.sessionStorage.setItem(AGENT_KEY, JSON.stringify(result.agent));
+    await saveShift(result.agent,result.token);
     setCurrentAgent(result.agent);
     setAgents((curr) => curr.map((agent) => agent.agent_initials === result.agent.agent_initials ? result.agent : agent));
     return result.agent;
@@ -427,6 +434,7 @@ export function useAgents({ apiStatus, showToast }) {
     agents,
     setAgents,
     currentAgent,
+    restoring,
     setCurrentAgent,
     activeScreen,
     setActiveScreen,

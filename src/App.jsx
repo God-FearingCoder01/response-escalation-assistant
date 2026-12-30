@@ -1,5 +1,10 @@
+import WebNavigation from "./components/WebNavigation";
+import "./web.css";
+import { endShift } from "./utils/shiftSession";
+import {useReplyLearning} from "./hooks/useReplyLearning";
+import ToolMenu, { toolNames, agentLabel } from "./components/ToolMenu";
 import { lazy, useEffect, useState, useCallback } from "react";
-import { AGENT_KEY, AGENT_TOKEN_KEY, fetchHealthApi } from "./services/api";
+import { fetchHealthApi } from "./services/api";
 import { useTheme } from "./hooks/useTheme";
 import { useAgents } from "./hooks/useAgents";
 import { useCompany } from "./hooks/useCompany";
@@ -48,6 +53,14 @@ function DeferredScreen({ active, children }) {
 }
 
 export default function App() {
+  // Remount to discard all agent-specific state without requesting a web route
+  // from Chrome's extension filesystem.
+  const [generation, setGeneration] = useState(0);
+  const resetPanel = useCallback(() => setGeneration(n => n + 1), []);
+  return <AgentWorkspace key={generation} resetPanel={resetPanel} />;
+}
+
+function AgentWorkspace({resetPanel}) {
   const { themeMode, setThemeMode, themeConfig } = useTheme();
   const {
     companies,
@@ -75,6 +88,7 @@ export default function App() {
 
   // 1. Agents hook
   const agentState = useAgents({
+    resetPanel,
     apiStatus,
     showToast: (...args) => userInteractions?.showToast?.(...args),
   });
@@ -131,6 +145,7 @@ export default function App() {
     isReordering,
   } = agentState || {};
 
+  const [toolsOpen, setToolsOpen] = useState(false);
   // URL route sync effect
   const syncRouteWithState = useCallback(() => {
     if (typeof window === "undefined") return;
@@ -141,8 +156,10 @@ export default function App() {
       setActiveScreen("monitor");
     } else {
       setIsSuperAdminAuth(false);
-      if (path !== "/" && activeCompany) {
+      if (path !== "/" && activeCompany && currentAgent && !globalThis.chrome?.runtime?.id) {
         const parts = path.split("/").filter(Boolean);
+        setToolsOpen(parts[1]==="history");
+        if (parts.length === 1 || parts[1]==="history") setActiveScreen("quick_access");
         if (parts.length >= 2) {
           const subRoute = parts[1];
           if (["tech-escalation", "customer-reply", "suggestions", "quick-access", "admin", "translator", "ask-rea", "shift-register", "timetable"].includes(subRoute)) {
@@ -150,15 +167,9 @@ export default function App() {
             setActiveScreen(mapRoute);
           }
         }
-      } else {
-        // If no specific route is set, check if we're in the browser extension side panel
-        const isExtension = typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id;
-        if (isExtension) {
-          setActiveScreen("tech_escalation");
-        }
       }
     }
-  }, [activeCompany, setActiveScreen]);
+  }, [activeCompany, currentAgent, setActiveScreen]);
 
   useEffect(() => {
     syncRouteWithState();
@@ -174,14 +185,22 @@ export default function App() {
     }
   }, [error]);
 
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const compactTool = currentAgent && activeScreen !== "quick_access" && toolNames[activeScreen];
+  const simpleReplies = activeScreen === "quick_access" && currentAgent && !toolsOpen;
+  const learning = useReplyLearning(currentAgent,Boolean(simpleReplies));
+  useEffect(() => { if (!currentAgent) setToolsOpen(false); setMenuOpen(false); setValues({}); }, [currentAgent?.id, currentAgent?.company_id]);
+  useEffect(() => { if (activeScreen !== "quick_access") setToolsOpen(false); }, [activeScreen]);
+
   // Navigate helper that syncs URL history
-  const handleNavigate = (screen) => {
+  const handleNavigate = (screen, historyView=false) => {
     setError("");
     if (screen !== "monitor") {
       setIsSuperAdminAuth(false);
     }
     setActiveScreen(screen);
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && !isExtension) {
       let newPath = "/";
       if (screen === "monitor") {
         newPath = "/monitor";
@@ -189,7 +208,7 @@ export default function App() {
         newPath = "/";
       } else {
         const slug = activeCompany?.slug || "default";
-        newPath = screen === "timetable" ? `/${slug}/timetable` : `/${slug}`;
+        newPath = historyView ? `/${slug}/history` : ["welcome","quick_access"].includes(screen) ? `/${slug}` : `/${slug}/${screen.replaceAll("_","-")}`;
       }
       if (window.location.pathname !== newPath) {
         window.history.pushState({}, "", newPath);
@@ -210,6 +229,7 @@ export default function App() {
     toggleFavorite = () => {},
     moveFavorite = () => {},
     copyText = () => {},
+    insertTemplate,
   } = userInteractions || {};
 
   // 3. Private Notes hook
@@ -246,7 +266,7 @@ export default function App() {
     setSelectedCategory,
     selectedSubcategory = "All",
     setSelectedSubcategory,
-    replyChannel = "signed",
+    replyChannel = "unsigned",
     setReplyChannel,
     searchQuery = "",
     setSearchQuery,
@@ -377,15 +397,11 @@ export default function App() {
     return () => clearInterval(interval);
   }, [checkHealth]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setCurrentAgent(null);
-    try {
-      window.localStorage.removeItem(AGENT_KEY);
-      window.sessionStorage.removeItem(AGENT_KEY);
-      window.sessionStorage.removeItem(AGENT_TOKEN_KEY);
-      window.sessionStorage.removeItem("rea_agent_setup_session_v1");
-    } catch (e) {}
     handleNavigate("welcome");
+    await endShift();
+    resetPanel();
   };
 
   const generatedMsg = generateMessage(values);
@@ -516,26 +532,50 @@ export default function App() {
     showToast(`Applied extracted values to "${targetTemplate.name}"! 🎯`);
   };
 
+  const webAgent = !isExtension && currentAgent && activeScreen!=="welcome" && !isMonitorRoute;
   return (
-    <div
-      className="min-h-screen transition-colors duration-300 font-sans relative flex"
+    <div data-theme={themeMode} data-page={activeScreen}
+      className={`min-h-screen transition-colors duration-300 font-sans relative flex ${isExtension?"":"rea-web"} ${webAgent?"with-nav":""}`}
       style={{
         backgroundImage: themeConfig?.overlay || "",
         backgroundColor: "var(--app-bg)",
         color: "var(--app-text)",
       }}
     >
-      <Sidebar
+      {webAgent && <WebNavigation company={displayCompany} agent={currentAgent}
+        online={apiStatus==="online"} theme={themeMode} setTheme={setThemeMode}
+        onPin={()=>setShowChangePinModal(true)} logout={handleLogout}
+        screen={toolsOpen && activeScreen==="quick_access"?"history":activeScreen}
+        navigate={id=>{
+          setToolsOpen(id==="history");
+          handleNavigate(id==="history"?"quick_access":id,id==="history");
+          window.scrollTo(0,0);
+        }}/>}
+      {isExtension && !simpleReplies && !compactTool && <Sidebar
         currentAgent={currentAgent}
         activeScreen={activeScreen}
-        setActiveScreen={handleNavigate}
+        setActiveScreen={screen => {
+          if (screen === "quick_access") setToolsOpen(false);
+          handleNavigate(screen);
+        }}
         themeMode={themeMode}
         setThemeMode={setThemeMode}
         handleLogout={handleLogout}
         onChangePin={() => setShowChangePinModal(true)}
         onOpenSmartExtractor={() => setShowSmartExtractor(true)}
         isSmartExtractorOpen={showSmartExtractor}
-      />
+      />}
+
+      {menuOpen && currentAgent && <ToolMenu learning={learning} themeMode={themeMode} setThemeMode={setThemeMode} agent={currentAgent} screen={activeScreen} onClose={() => setMenuOpen(false)}
+        onChoose={id => {
+          setMenuOpen(false);
+          if (id === "logout") return handleLogout();
+          if (id === "more") {
+            setToolsOpen(true);
+            return handleNavigate("quick_access");
+          }
+          if (id !== activeScreen) handleNavigate(id);
+        }} />}
 
       <ChangePinModal
         isOpen={showChangePinModal}
@@ -544,6 +584,7 @@ export default function App() {
       />
 
       <PinModal
+        agent={agentState?.pendingAdminAgent}
         showPinModal={showPinModal}
         setShowPinModal={setShowPinModal}
         setPendingAdminAgent={setPendingAdminAgent}
@@ -576,8 +617,9 @@ export default function App() {
         />
       )}
 
-      <div className={`flex-1 p-3 sm:p-6 min-w-0 transition-all duration-300 ${currentAgent && activeScreen !== "welcome" && activeScreen !== "monitor" ? "ml-14 sm:ml-16" : ""}`}>
-        <HeaderStatusBar
+      <div className={`web-content flex-1 p-3 sm:p-6 min-w-0 transition-all duration-300 ${isExtension && !simpleReplies && !compactTool && currentAgent && activeScreen !== "welcome" && activeScreen !== "monitor" ? "ml-14 sm:ml-16" : ""}`}>
+        {webAgent && (error || apiStatus==="offline") && <button role="alert" className="web-alert" onClick={()=>{setError("");checkHealth();}}>{error || "Offline · Retry"}</button>}
+        {(!webAgent && !isMonitorRoute && ((!simpleReplies && !compactTool) || error || apiStatus === "offline")) && <HeaderStatusBar
           activeScreen={activeScreen}
           apiStatus={apiStatus}
           loading={loading}
@@ -589,7 +631,7 @@ export default function App() {
           activeCompanyId={activeCompanyId}
           handleNavigate={handleNavigate}
           checkHealth={checkHealth}
-        />
+        />}
 
         {activeScreen === "monitor" && isSuperAdminAuth && (
           <MonitorScreen
@@ -607,14 +649,27 @@ export default function App() {
           />
         )}
 
-        <WelcomeScreen
+        {agentState.restoring ? <p role="status" className="text-sm p-4">Checking your session…</p> : <WelcomeScreen
+          key={JSON.stringify([activeCompanyId, currentAgent?.id])}
           activeScreen={activeScreen}
           currentAgent={currentAgent}
           agents={agents}
           handleSelectAgent={handleSelectAgent}
-        />
+        />}
 
+        {webAgent && !compactTool && <div className="web-page-bar"><span>{toolsOpen?"Favorites & recents":activeScreen==="customer_reply"?"Template library":"Workspace"}</span>
+          <button onClick={()=>setShowSmartExtractor(true)}>Smart Extractor</button></div>}
+        {compactTool && <header className="mx-auto max-w-7xl mb-3">
+          <div className="flex items-center gap-2">
+            <button className="p-2 text-lg" aria-label="Back to Customer Replies" onClick={() => handleNavigate("quick_access")}>←</button>
+            <div className="min-w-0 flex-1"><h1 className="text-lg font-bold">{compactTool}</h1>
+              <p className="text-xs break-words text-[var(--text-muted)]">{agentLabel(currentAgent)}</p></div>
+            <button className="rounded-lg px-3 py-2 text-sm bg-[var(--field-bg)] border border-[var(--field-border)]" onClick={() => setMenuOpen(true)}>Tools ☰</button>
+          </div>
+        </header>}
         <TechEscalation
+          insertTemplate={insertTemplate}
+          onExtract={() => setShowSmartExtractor(true)}
           activeScreen={activeScreen}
           currentAgent={currentAgent}
           techTemplates={techTemplates}
@@ -628,10 +683,10 @@ export default function App() {
           setValues={setValues}
           generatedMsg={generatedMsg}
           copyText={copyText}
-          privateNotesHook={privateNotesHook}
         />
 
         <CustomerReply
+          insertTemplate={insertTemplate}
           activeScreen={activeScreen}
           currentAgent={currentAgent}
           replyChannel={replyChannel}
@@ -755,7 +810,12 @@ export default function App() {
         />
 
         <DeferredScreen key={`quick_access-${currentAgent?.company_id}-${currentAgent?.id}`} active={activeScreen === "quick_access"}>
-          <QuickAccess
+          {toolsOpen && activeScreen === "quick_access" && <button className="mb-3 font-bold text-sm" onClick={() => { setToolsOpen(false); handleNavigate("quick_access"); }}>← Back to Customer Replies</button>}
+          <QuickAccess learning={learning} replyStatus={templateState.replyStatus} retryReplies={templateState.refreshTemplates}
+          insertTemplate={insertTemplate}
+            simpleReplies={simpleReplies}
+            onTools={() => setMenuOpen(true)}
+            onExtract={() => setShowSmartExtractor(true)}
             activeScreen={activeScreen}
             currentAgent={currentAgent}
             quickTab={quickTab}
@@ -817,7 +877,7 @@ export default function App() {
       <Toast toast={toast} onClose={() => setToast?.({ show: false, message: "" })} />
 
       {/* Smart Extractor Modal Widget */}
-      <SmartExtractorWidget
+      {currentAgent && <SmartExtractorWidget
         isOpen={showSmartExtractor}
         onClose={() => setShowSmartExtractor(false)}
         companyId={activeCompanyId || 1}
@@ -839,7 +899,7 @@ export default function App() {
           setValues((prev) => ({ ...prev, [fieldKey]: val, ...updates }));
         }}
         onApplyToTemplate={handleApplySmartExtractorToTemplate}
-      />
+      />}
     </div>
   );
 }

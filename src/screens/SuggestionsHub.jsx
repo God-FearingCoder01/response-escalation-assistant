@@ -112,20 +112,9 @@ export default function SuggestionsHub({
 
   return (
     <section className="max-w-7xl mx-auto space-y-8">
-      <div className="flex items-center justify-between border-b pb-4" style={{ borderColor: "var(--panel-border)" }}>
-        <div>
-          <h2 className="text-2xl font-bold flex items-center gap-2" style={{ color: "var(--app-text)" }}>
-            <img src="/bulb.png" alt="Lightbulb" className="h-6 w-6 object-contain" />
-            Template Suggestions Hub
-          </h2>
-          <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
-            Submit & review standardized communication templates for team-wide approval across support shifts.
-          </p>
-        </div>
-        <span className="rounded-full border px-3 py-1 text-xs uppercase font-bold tracking-wider text-[#4cd34c] border-[#4cd34c]/40 bg-[#4cd34c]/10">
-          Standardization Center
-        </span>
-      </div>
+      <header><h1 className="text-2xl font-bold">Suggestions</h1>
+        <p className="text-sm text-[var(--text-muted)] mt-1">Propose a reply or review suggestions from your team.</p>
+      </header>
 
       {frequentNotes.length > 0 && (
         <div className="p-5 rounded-3xl border border-[#4cd34c]/40 bg-[#4cd34c]/10 shadow-md space-y-3">

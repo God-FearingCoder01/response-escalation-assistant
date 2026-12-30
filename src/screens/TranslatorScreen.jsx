@@ -48,45 +48,17 @@ export default function TranslatorScreen({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header section */}
-      <div
-        className="flex flex-col gap-4 rounded-3xl border p-5 shadow-xl backdrop-blur-xl md:flex-row md:items-center md:justify-between"
-        style={{
-          borderColor: "var(--panel-border)",
-          backgroundColor: "var(--panel-bg)",
-        }}
-      >
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#4cd34c_0%,#0f9b00_100%)] text-black shadow-lg">
-            <img src="/globe.png" alt="Globe" className="h-6 w-6 object-contain" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold tracking-tight">Multi Lingual Support Translation</h2>
-            <p className="text-xs text-[var(--text-muted)]">
-              Instant translation between English, Shona, and isiNdebele (Zimbabwe)
-            </p>
-          </div>
-        </div>
-
-        {/* Controls: Language Selectors + Swap */}
-        <div className="flex flex-wrap items-center gap-2 self-stretch md:self-auto w-full md:w-auto min-w-0">
-          <div
-            className="flex flex-col sm:flex-row items-center gap-2 rounded-2xl border p-2 shadow-inner w-full sm:w-auto min-w-0"
-            style={{
-              borderColor: "var(--panel-border)",
-              backgroundColor: "var(--app-bg)",
-            }}
-          >
-            <select
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+            <select aria-label="From language"
               value={sourceLang || "en"}
               onChange={(e) => setSourceLang?.(e.target.value)}
-              className="w-full sm:w-auto rounded-xl border px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-[#4cd34c] outline-none cursor-pointer truncate max-w-full"
+              className="flex-1 min-w-0 rounded-xl border px-2 py-2 text-sm font-semibold text-[var(--app-text)] outline-none cursor-pointer truncate max-w-full"
               style={{ borderColor: "var(--field-border)", backgroundColor: "var(--field-bg)" }}
             >
               <option value="en">English 🇬🇧</option>
               <option value="sn">Shona 🇿🇼</option>
-              <option value="nde">isiNdebele (Zimbabwe) 🇿🇼</option>
+              <option value="nde">isiNdebele</option>
             </select>
 
             <button
@@ -97,25 +69,23 @@ export default function TranslatorScreen({
               ⇄
             </button>
 
-            <select
+            <select aria-label="To language"
               value={targetLang || "sn"}
               onChange={(e) => setTargetLang?.(e.target.value)}
-              className="w-full sm:w-auto rounded-xl border px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-[#4cd34c] outline-none cursor-pointer truncate max-w-full"
+              className="flex-1 min-w-0 rounded-xl border px-2 py-2 text-sm font-semibold text-[var(--app-text)] outline-none cursor-pointer truncate max-w-full"
               style={{ borderColor: "var(--field-border)", backgroundColor: "var(--field-bg)" }}
             >
               <option value="sn">Shona 🇿🇼</option>
-              <option value="nde">isiNdebele (Zimbabwe) 🇿🇼</option>
+              <option value="nde">isiNdebele</option>
               <option value="en">English 🇬🇧</option>
             </select>
-          </div>
-        </div>
       </div>
 
       {/* Main Translation Cards Grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {/* Source Text Card */}
         <div
-          className="flex flex-col justify-between rounded-3xl border p-5 shadow-xl backdrop-blur-xl transition-all"
+          className="flex flex-col justify-between min-w-0 rounded-2xl border p-3 shadow-xl backdrop-blur-xl transition-all"
           style={{
             borderColor: "var(--panel-border)",
             backgroundColor: "var(--panel-bg)",
@@ -140,7 +110,7 @@ export default function TranslatorScreen({
               value={sourceText}
               onChange={(e) => setSourceText(e.target.value)}
               placeholder={`Enter text in ${getLangName(sourceLang)} to translate...`}
-              rows={6}
+              rows={4}
               className="w-full resize-none rounded-2xl border p-4 text-sm font-medium outline-none transition focus:ring-2 focus:ring-[#4cd34c]"
               style={{
                 borderColor: "var(--field-border)",
@@ -179,7 +149,7 @@ export default function TranslatorScreen({
 
         {/* Translated Output Card */}
         <div
-          className="flex flex-col justify-between rounded-3xl border p-5 shadow-xl backdrop-blur-xl transition-all"
+          className="flex flex-col justify-between min-w-0 rounded-2xl border p-3 shadow-xl backdrop-blur-xl transition-all"
           style={{
             borderColor: "var(--panel-border)",
             backgroundColor: "var(--panel-bg)",
@@ -198,7 +168,7 @@ export default function TranslatorScreen({
             </div>
 
             <div
-              className="min-h-[156px] w-full rounded-2xl border p-4 text-sm font-medium leading-relaxed transition"
+              className="min-h-[96px] w-full rounded-2xl border p-4 text-sm font-medium leading-relaxed transition"
               style={{
                 borderColor: "var(--field-border)",
                 backgroundColor: "var(--app-bg)",
@@ -240,21 +210,8 @@ export default function TranslatorScreen({
         </div>
       </div>
 
-      {/* Preset Common Support Phrases */}
-      <div
-        className="rounded-3xl border p-6 shadow-xl backdrop-blur-xl transition-all space-y-4"
-        style={{
-          borderColor: "var(--panel-border)",
-          backgroundColor: "var(--panel-bg)",
-        }}
-      >
-        <div className="flex items-center gap-2">
-          <Icon src="/bulb.png" fallback="💡" className="h-5 w-5" />
-          <h2 className="text-sm font-bold uppercase tracking-wider">
-            Preset Customer Support Phrases
-          </h2>
-        </div>
-
+      <details className="rounded-xl border border-[var(--field-border)] p-3 space-y-3">
+        <summary className="text-sm font-semibold cursor-pointer">Support phrases</summary>
         <div className="flex flex-wrap gap-2">
           {presetPhrases?.map((preset, idx) => (
             <button
@@ -272,12 +229,12 @@ export default function TranslatorScreen({
             </button>
           ))}
         </div>
-      </div>
+      </details>
 
       {/* Translation History */}
       {history && history.length > 0 && (
         <div
-          className="rounded-3xl border p-6 shadow-xl backdrop-blur-xl transition-all space-y-4"
+          className="rounded-2xl border p-3 shadow-xl backdrop-blur-xl transition-all space-y-4"
           style={{
             borderColor: "var(--panel-border)",
             backgroundColor: "var(--panel-bg)",

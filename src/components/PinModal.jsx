@@ -1,5 +1,5 @@
 export default function PinModal({
-  showPinModal,
+  agent, showPinModal,
   setShowPinModal,
   setPendingAdminAgent,
   pinDigits,
@@ -37,10 +37,10 @@ export default function PinModal({
             <img src="/lock.png" alt="Security Lock" className="h-8 w-8 object-contain" />
           </div>
           <h3 className="text-xl font-extrabold" style={{ color: "var(--app-text)" }}>
-            Agent PIN Verification
+            {agent?.agent_name || "Agent sign-in"}
           </h3>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-            Enter your 4-digit PIN to open this agent profile.
+            Enter your 4-digit PIN to sign in.
           </p>
         </div>
 
@@ -51,7 +51,7 @@ export default function PinModal({
                 key={idx}
                 id={`pin-box-${idx}`}
                 autoFocus={idx === 0}
-                type="password"
+                type="password" inputMode="numeric" aria-label={`PIN digit ${idx+1}`}
                 maxLength={1}
                 value={pinDigits[idx] || ""}
                 onChange={(e) => {
@@ -72,7 +72,7 @@ export default function PinModal({
                     if (prevInput) prevInput.focus();
                   }
                 }}
-                className="h-14 w-12 rounded-2xl border text-center text-xl font-bold transition focus:border-[#4cd34c] focus:outline-none focus:ring-2 focus:ring-[#4cd34c]/40"
+                className="h-14 min-w-0 w-12 rounded-2xl border text-center text-xl font-bold transition focus:border-[#4cd34c] focus:outline-none focus:ring-2 focus:ring-[#4cd34c]/40"
                 style={{ borderColor: "var(--field-border)", backgroundColor: "var(--field-bg)", color: "var(--app-text)" }}
               />
             ))}
@@ -102,7 +102,7 @@ export default function PinModal({
               type="submit"
               className="w-1/2 rounded-xl bg-[linear-gradient(135deg,#4cd34c_0%,#0f9b00_100%)] py-2.5 text-sm font-semibold text-[#071007] shadow-lg transition hover:opacity-90"
             >
-              Verify & Access →
+              Sign in →
             </button>
           </div>
         </form>

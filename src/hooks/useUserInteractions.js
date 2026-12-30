@@ -1,3 +1,4 @@
+import { insertReply, fallbackMessages } from "../utils/insertReply";
 import { messageError, writeClipboard } from "../utils/clipboard";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -19,14 +20,14 @@ export function useUserInteractions({ currentAgent, apiStatus }) {
   const toastTimerRef = useRef(null);
 
   // `icon` is an optional image path (e.g. "/unlocked.png") shown before the message.
-  function showToast(message = "Copied to clipboard!", _type, icon = null) {
+  function showToast(message = "Copied to clipboard!", _type, icon = null, undo) {
     if (toastTimerRef.current) {
       clearTimeout(toastTimerRef.current);
     }
-    setToast({ show: true, message, icon });
+    setToast({ show: true, message, icon, undo });
     toastTimerRef.current = setTimeout(() => {
       setToast({ show: false, message: "" });
-    }, 2800);
+    }, undo ? 10000 : 2800);
   }
 
   // Sync agent user data when active agent profile changes
@@ -161,6 +162,29 @@ export function useUserInteractions({ currentAgent, apiStatus }) {
     });
   }
 
+  async function insertTemplate(text, fallback, templateId, telegramOnly = false, append = false, source) {
+    const error = messageError(text);
+    if (error) {
+      showToast(error);
+      return false;
+    }
+    const delivery = await insertReply(text, telegramOnly, globalThis.chrome, append, source);
+    const status = delivery?.status || delivery;
+    if (["inserted", "replaced", "appended"].includes(status)) {
+      showToast(status === "replaced" ? "Last reply replaced." :
+        status === "appended" ? "Added to your draft." : "Draft inserted.", null, null,
+        delivery?.undo && (async()=>{
+          const restored = await delivery.undo().catch(()=>false);
+          showToast(restored ? "Previous draft restored." : "Undo unavailable. Check your draft.");
+        }));
+      if (templateId) recordCopyAction(templateId);
+      return true;
+    }
+    const notice = status === "unsupported" ? fallback :
+      fallbackMessages[status] || "No reply box found. Message copied.";
+    return copyText(text, notice, templateId);
+  }
+
   async function copyText(text, customMessage = "Message copied to clipboard! 📋", templateId = null) {
     const error = messageError(text);
     if (error) {
@@ -192,5 +216,6 @@ export function useUserInteractions({ currentAgent, apiStatus }) {
     moveFavorite,
     recordCopyAction,
     copyText,
+    insertTemplate,
   };
 }

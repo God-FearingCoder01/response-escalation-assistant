@@ -16,7 +16,18 @@ export default function HeaderStatusBar({
   return (
     <>
       {/* TOP HEADER BAR */}
-      <header
+      {activeScreen === "welcome" ? (
+        <header className="max-w-2xl mx-auto flex items-center gap-2.5 py-2 px-1">
+          <img src="/REA.png" alt="REA" className="w-9 h-9 rounded-xl"/>
+          <div className="flex-1 min-w-0 font-bold text-base truncate">
+            {companies?.find(c=>String(c.id)===String(activeCompanyId))?.name || companies?.[0]?.name || "Agent portal"}
+          </div>
+          <button onClick={() => checkHealth()} title="Check connection" className="flex items-center gap-2 text-xs font-medium px-2 py-2 rounded-lg hover:bg-[var(--field-bg)]">
+            <span className={`rounded-full w-2 h-2 ${apiStatus==="offline"?"bg-red-500":apiStatus==="online"?"bg-[#4cd34c]":"bg-amber-400"}`}/>
+            {apiStatus==="offline"?"Offline · Retry":apiStatus==="online"?"Connected":"Connecting…"}
+          </button>
+        </header>
+      ) : <header
         className="mb-6 flex flex-col gap-4 rounded-3xl border p-4 shadow-[var(--panel-shadow)] backdrop-blur md:flex-row md:items-center md:justify-between min-w-0"
         style={{ borderColor: "var(--header-border)", backgroundColor: "var(--header-bg)" }}
       >
@@ -112,7 +123,7 @@ export default function HeaderStatusBar({
             </div>
           ) : null}
         </div>
-      </header>
+      </header>}
 
       {/* GREY-ISH STATUS BAR (Hides on Welcome Screen) */}
       {statusMessage && apiStatus !== "offline" && activeScreen !== "welcome" ? (

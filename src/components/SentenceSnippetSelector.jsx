@@ -129,12 +129,12 @@ export default function SentenceSnippetSelector({
           name: snippetTitle.trim(),
           body: effectiveCopyMsg.trim(),
           category_type: activeTemplate?.category_type || "customer_reply",
-          category: "Personal Snippets",
+          category: "General",
         });
       }
       setShowSaveModal(false);
       setSnippetTitle("");
-      if (showToast) showToast("💾 Saved selection as Private Snippet!", "success");
+      if (showToast) showToast("💾 Saved selection as Sticky Note!", "success");
     } catch (err) {
       if (showToast) showToast("Failed to save snippet", "error");
     } finally {
@@ -381,7 +381,7 @@ export default function SentenceSnippetSelector({
             className="w-full rounded-xl border border-[#4cd34c]/40 bg-[#4cd34c]/10 py-2.5 text-xs font-bold text-[#4cd34c] hover:bg-[#4cd34c] hover:text-[#071007] transition flex items-center justify-center gap-1.5"
           >
             <Icon src="/save.png" fallback="💾" className="h-4 w-4" />
-            <span>Save Selection as Private Snippet</span>
+            <span>Save Selection as Sticky Note</span>
           </button>
         )}
       </div>

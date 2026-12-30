@@ -199,7 +199,7 @@ class PrivateNoteBase(SQLModel):
     name: str
     body: str
     category_type: str = "customer_reply"  # "tech_escalation" or "customer_reply"
-    category: Optional[str] = "Personal Notes"
+    category: Optional[str] = "General"
     subcategory: Optional[str] = None
     placeholder_config: Optional[str] = None
     use_count: int = 0

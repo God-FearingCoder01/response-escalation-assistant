@@ -199,3 +199,148 @@ it("never substitutes a Default organization when the monitor lookup fails", asy
     window.history.replaceState(null, "", "/");
   }
 });
+
+it.each(["customer_reply", "quick_access"])("defaults to unsigned in %s and resets between agents", activeScreen => {
+  const initialProps = { ...props(), apiStatus: "offline", activeScreen };
+  const { result, rerender } = renderHook(useTemplates, { initialProps });
+  const message = () => result.current.generateMessage({}, { id: 8, body: "Hello" });
+  expect(message()).toBe("Hello");
+  act(() => result.current.setReplyChannel("signed"));
+  expect(message()).toBe("Hello ^AB");
+  rerender({ ...initialProps, currentAgent: { ...currentAgent, id: 11 } });
+  expect(message()).toBe("Hello");
+});
+
+it("separates preview from copying in the simple reply list", async () => {
+  const { default: QuickAccess } = await import("../screens/QuickAccess");
+  const reply = { id: 1, name: "Greeting", body: "Hi", category_type: "customer_reply" };
+  const copyText = vi.fn();
+  const onTools = vi.fn();
+  render(<QuickAccess simpleReplies activeScreen="quick_access" currentAgent={currentAgent}
+    templates={[reply, { ...reply, id: 2, name: "Internal", category_type: "tech_escalation" }]}
+    favoriteTemplates={[reply]} setSelectedQuickId={vi.fn()} generateMessage={(_, t) => t.body}
+    copyText={copyText} onTools={onTools} />);
+  expect(screen.queryByText("Internal")).toBeNull();
+  fireEvent.click(screen.getByLabelText("Preview Greeting"));
+  expect(copyText).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Greeting"));
+  expect(copyText).toHaveBeenCalledWith("Hi", "Reply copied", 1);
+  fireEvent.click(screen.getByText(/Tools ☰/));
+  expect(onTools).toHaveBeenCalled();
+});
+
+it("ranks title matches before favorites and moves across hidden favorites", async () => {
+  const { default: QuickAccess } = await import("../screens/QuickAccess");
+  const templates = ["Processing","Late withdrawal","Withdrawal steps","Withdrawal"].map((name,id) =>
+    ({name,id:id+1,category_type:"customer_reply",body:"Your withdrawal"}));
+  const moveFavorite = vi.fn();
+  const createPrivateNote = vi.fn();
+  render(<QuickAccess simpleReplies activeScreen="quick_access" currentAgent={currentAgent}
+    templates={templates} favoriteTemplates={templates.slice(0,2)} favoriteIds={[1,"priv_4",2]}
+    moveFavorite={moveFavorite} privateNotesHook={{createPrivateNote, privateNotes:[{id:"priv_4",name:"Only mine",body:"Private"}]}} />);
+  expect(screen.queryByText("Only mine")).toBeNull();
+  const search = screen.getByRole("searchbox");
+  fireEvent.change(search,{target:{value:" WITHDRAWAL "}});
+  expect(screen.getAllByLabelText(/^Preview /).map(b=>b.getAttribute("aria-label"))).toEqual(
+    ["Preview Withdrawal","Preview Withdrawal steps","Preview Late withdrawal","Preview Processing"]);
+  fireEvent.change(search,{target:{value:""}});
+  fireEvent.click(screen.getByText("Reorder"));
+  fireEvent.click(screen.getByLabelText("Move Processing down"));
+  expect(moveFavorite).toHaveBeenCalledWith(1,2);
+  await waitFor(()=>expect(screen.getByText("Done").disabled).toBe(false));
+  fireEvent.click(screen.getByText("Done"));
+  fireEvent.click(screen.getByText("Sticky Notes"));
+  fireEvent.click(screen.getByText("General"));
+  expect(screen.getByText("Only mine")).toBeTruthy();
+  fireEvent.click(screen.getByText("+ New note"));
+  fireEvent.change(screen.getByLabelText("Note title"),{target:{value:"Reminder"}});
+  fireEvent.change(screen.getByLabelText("Note text"),{target:{value:"Follow up"}});
+  fireEvent.click(screen.getByText("Save note"));
+  await screen.findByText("+ New note");
+  expect(createPrivateNote).toHaveBeenCalledWith({name:"Reminder",body:"Follow up",category:"General"});
+});
+
+it("restores the reply outline after a search and keeps sticky notes one level deep", async () => {
+  const {default: ReplyList} = await import("../components/ReplyList");
+  const item = {id:3, name:"Download", category:"FAQ", subcategory:"Apps", body:"Install", category_type:"customer_reply"};
+  render(<ReplyList templates={[item]} favorites={[]} notes={[{...item, id:"priv_4"}]} />);
+  expect(screen.queryByText("Download")).toBeNull();
+  fireEvent.click(screen.getByText("FAQ"));
+  fireEvent.click(screen.getByText("Apps"));
+  expect(screen.getByText("Download")).toBeTruthy();
+  fireEvent.click(screen.getByText("FAQ"));
+  fireEvent.change(screen.getByRole("searchbox"),{target:{value:"Apps"}});
+  expect(screen.getByText("Download")).toBeTruthy();
+  fireEvent.change(screen.getByRole("searchbox"),{target:{value:""}});
+  expect(screen.queryByText("Apps")).toBeNull();
+  fireEvent.click(screen.getByText("FAQ"));
+  expect(screen.getByText("Download")).toBeTruthy();
+  fireEvent.click(screen.getByText("Sticky Notes"));
+  fireEvent.click(screen.getByText("FAQ"));
+  expect(screen.queryByText("Apps")).toBeNull();
+  expect(screen.getByText("Download")).toBeTruthy();
+});
+
+it("identifies the agent on both tabs and labels the handbook after favorites", async () => {
+  const {default: ReplyList} = await import("../components/ReplyList");
+  const reply = {id:1, category_type:"customer_reply", name:"Hello", body:"Welcome", category:"Introduction"};
+  const extract = vi.fn();
+  render(<ReplyList agent={{agent_name:"Nkosie",agent_initials:"NM"}} templates={[reply]} favorites={[reply]} onExtract={extract} />);
+  expect(screen.getByRole("heading",{name:"Customer Replies"})).toBeTruthy();
+  expect(screen.getByRole("button",{name:"Customer Support Book"})).toBeTruthy();
+  const label = screen.getByText("WinBucks_Support_Handbook");
+  expect(screen.getByText("Favorites").compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  fireEvent.click(screen.getByText("Smart Extractor"));
+  expect(extract).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button",{name:"Nkosie (NM) Sticky Notes"}));
+  expect(screen.getByText("My_Sticky_notes")).toBeTruthy();
+  expect(screen.queryByText("WinBucks_Support_Handbook")).toBeNull();
+});
+
+it("shows the renamed tools without Smart Extractor", async () => {
+  const {default: ToolMenu} = await import("../components/ToolMenu");
+  const choose = vi.fn();
+  const proto = HTMLDialogElement.prototype;
+  const original = [proto.showModal, proto.close];
+  try {
+    proto.showModal = function(){this.open=true;};
+    proto.close = function(){this.open=false;};
+    const {unmount} = render(<ToolMenu screen="quick_access" agent={currentAgent} onChoose={choose} />);
+    expect(screen.queryByText("Smart Extractor")).toBeNull();
+    for (const [name,id] of [["Tech Escalation","tech_escalation"],["Translator","translator"],["My Timetable","timetable"]]){
+      fireEvent.click(screen.getByRole("button",{name}));
+      expect(choose).toHaveBeenLastCalledWith(id);
+    }
+    unmount();
+  } finally {
+    [proto.showModal,proto.close] = original;
+  }
+});
+
+it("inserts Sticky Notes on click and explicitly appends on Shift-click", async () => {
+  const {default: QuickAccess} = await import("../screens/QuickAccess");
+  const note = {id:"priv_21", name:"Greeting note", category:"Greetings", body:"Welcome!", is_private_note:true};
+  const insertTemplate = vi.fn().mockResolvedValue(true);
+  const trackPrivateNoteUsage = vi.fn();
+  render(<QuickAccess simpleReplies activeScreen="quick_access" currentAgent={currentAgent}
+    favoriteTemplates={[note]} privateNotesHook={{privateNotes:[note],trackPrivateNoteUsage}}
+    insertTemplate={insertTemplate} generateMessage={(_,t)=>t.body} />);
+  fireEvent.click(screen.getByText("Sticky Notes"));
+  fireEvent.click(screen.getByText("Greeting note"));
+  expect(insertTemplate).toHaveBeenCalledWith("Welcome!", "Note copied", note.id);
+  fireEvent.click(screen.getByText("Greeting note"), {shiftKey:true});
+  expect(insertTemplate).toHaveBeenLastCalledWith("Welcome!", "Note copied", note.id, false, true);
+  await waitFor(()=>expect(trackPrivateNoteUsage).toHaveBeenCalledTimes(2));
+});
+
+it("offers General as the only default while retaining custom Sticky Notes folders", async () => {
+  const {default: QuickAccess} = await import("../screens/QuickAccess");
+  const note = {id:"priv_1",name:"Payment help",body:"Thank you",category:"Refunds & Payments",is_private_note:true};
+  render(<QuickAccess simpleReplies activeScreen="quick_access" currentAgent={currentAgent}
+    quickTab="favorites" privateNotesHook={{privateNotes:[note],customCategories:["My replies"]}}/>);
+  fireEvent.click(screen.getByText("Sticky Notes"));
+  fireEvent.click(screen.getByText("General"));
+  expect(screen.getByText("Payment help")).toBeTruthy();
+  fireEvent.click(screen.getByText("+ New note"));
+  expect([...document.querySelectorAll("#sticky-categories option")].map(o=>o.value)).toEqual(["General","My replies"]);
+});

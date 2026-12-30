@@ -1,3 +1,4 @@
+import ReplyList from "../components/ReplyList";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { getDateAutoValues, resolveConditionalMappings, formatDateTimeString, sanitizeAccountNumber, toHTMLDateValue, toHTMLTimeValue } from "../services/api";
 import { processExtractableFields } from "../services/extractableFieldService";
@@ -9,6 +10,7 @@ import ParameterMiniForm, { computeParameterModel } from "../components/Paramete
 import EmojiText from "../components/EmojiText";
 
 export default function QuickAccess({
+  learning, replyStatus, retryReplies, simpleReplies, onTools, onExtract,
   activeScreen,
   currentAgent,
   quickTab,
@@ -29,8 +31,9 @@ export default function QuickAccess({
   generatedMsg,
   generateMessage,
   copyText,
+  insertTemplate = copyText,
   privateNotesHook,
-  replyChannel = "signed",
+  replyChannel = "unsigned",
   setReplyChannel,
   translatorState,
   showToast,
@@ -40,19 +43,13 @@ export default function QuickAccess({
   const [newNoteName, setNewNoteName] = useState("");
   const [newNoteBody, setNewNoteBody] = useState("");
   const [newNoteType, setNewNoteType] = useState("customer_reply");
-  const [newNoteCategory, setNewNoteCategory] = useState("Personal Notes");
+  const [newNoteCategory, setNewNoteCategory] = useState("General");
   const [selectedNoteCategory, setSelectedNoteCategory] = useState("All");
   const [creatingNote, setCreatingNote] = useState(false);
   const [showHiddenFields, setShowHiddenFields] = useState(false);
   // Mini-form (blurred background) for Customer Reply templates that have response parameters
   const [paramForm, setParamForm] = useState(null); // { templateId, showHidden } | null
-  // Only Customer Reply templates use the mini-form: never Tech Escalation templates or personal notes
-  const usesMiniForm = (t) =>
-    Boolean(t) &&
-    t.category_type !== "tech_escalation" &&
-    !t.is_private_note &&
-    !t.agent_initials &&
-    quickTab !== "private_notes";
+  const usesMiniForm = t => Boolean(t) && (t.category_type !== "tech_escalation" || t.is_private_note);
   const [noteSearchQuery, setNoteSearchQuery] = useState("");
   const [expandedPreviewId, setExpandedPreviewId] = useState(null);
 
@@ -65,23 +62,13 @@ export default function QuickAccess({
       return [];
     }
   });
-  const [deletedDefaultCategories, setDeletedDefaultCategories] = useState(() => {
-    try {
-      const agentKey = `${currentAgent?.company_id}_${currentAgent?.agent_initials}`;
-      const saved = localStorage.getItem(`rea_deleted_default_categories_${agentKey}`);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
   const [showAddCategoryModal, setShowAddCategoryModal] = useState(false);
   const [newCustomCategoryName, setNewCustomCategoryName] = useState("");
   const [categoryError, setCategoryError] = useState("");
 
   const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
   const [selectedNoteIds, setSelectedNoteIds] = useState([]);
-  const [batchTargetCategory, setBatchTargetCategory] = useState("Personal Notes");
+  const [batchTargetCategory, setBatchTargetCategory] = useState("General");
 
   const [isCategoryHovered, setIsCategoryHovered] = useState(false);
   const [isCategoryPinExpanded, setIsCategoryPinExpanded] = useState(false);
@@ -92,12 +79,6 @@ export default function QuickAccess({
       const savedCustom = localStorage.getItem(`rea_custom_private_note_categories_${agentKey}`);
       if (savedCustom) {
         setCustomCategories(JSON.parse(savedCustom));
-      }
-      const savedDeleted = localStorage.getItem(`rea_deleted_default_categories_${agentKey}`);
-      if (savedDeleted) {
-        setDeletedDefaultCategories(JSON.parse(savedDeleted));
-      } else {
-        setDeletedDefaultCategories([]);
       }
     } catch (e) {
       console.error("Failed to load custom or deleted categories:", e);
@@ -127,11 +108,6 @@ export default function QuickAccess({
       ...updates,
     }));
   };
-
-  const DEFAULT_NOTE_CATEGORIES = useMemo(
-    () => ["Personal Notes", "Refunds & Payments", "Account Verification", "Escalation Checklists"],
-    []
-  );
 
   const {
     privateNotes = [],
@@ -165,7 +141,7 @@ export default function QuickAccess({
             await importPrivateNotes(parsed);
           }
         } else {
-          if (showToast) showToast("Could not find valid personal notes in file", "error");
+          if (showToast) showToast("Could not find valid sticky notes in file", "error");
         }
       }
     };
@@ -192,7 +168,7 @@ export default function QuickAccess({
   const favList = favoriteTemplates || [];
   const mostList = mostUsedTemplates || [];
   const recList = recentlyUsedTemplates || [];
-  const privList = privateNotes || [];
+
   const allTemplates = templates || [];
   const favIds = favoriteIds || [];
   const counts = usageCounts || {};
@@ -203,22 +179,24 @@ export default function QuickAccess({
     return Array.from(combined);
   }, [customCategories, hookCustomCategories]);
 
+  // Retired built-in categories are displayed under General without changing stored notes.
+  const privList = useMemo(() => {
+    const retired = new Set(["Personal Notes", "Private Notes", "Personal Snippets",
+      "Refunds & Payments", "Account Verification", "Escalation Checklists", "Customer Support"]);
+    return privateNotes.map(note => {
+      const category = note.category?.trim();
+      return !category || (retired.has(category) && !allCustomCategories.includes(category))
+        ? {...note, category:"General"} : note;
+    });
+  }, [privateNotes, allCustomCategories]);
+
   const privateNoteCategories = useMemo(() => {
-    const cats = new Set(["All"]);
-    DEFAULT_NOTE_CATEGORIES.forEach((c) => {
-      if (!deletedDefaultCategories.includes(c)) {
-        cats.add(c);
-      }
-    });
-    allCustomCategories.forEach((c) => {
-      if (c && c.trim()) cats.add(c.trim());
-    });
-    privList.forEach((n) => {
-      const c = (n.category || "Personal Notes").trim();
-      if (c && !deletedDefaultCategories.includes(c)) cats.add(c);
-    });
-    return Array.from(cats);
-  }, [privList, allCustomCategories, DEFAULT_NOTE_CATEGORIES, deletedDefaultCategories]);
+    const cats = new Set(["All", "General"]);
+    for (const name of [...allCustomCategories, ...privList.map(n => n.category)]) {
+      if (name?.trim()) cats.add(name.trim());
+    }
+    return [...cats];
+  }, [privList, allCustomCategories]);
 
   const handleAddCustomCategory = async (nameToUse) => {
     const targetName = typeof nameToUse === "string" ? nameToUse : newCustomCategoryName;
@@ -263,7 +241,7 @@ export default function QuickAccess({
   };
 
   const handleDeleteAnyCategory = async (catToDelete) => {
-    if (!catToDelete || catToDelete === "All") return;
+    if (!catToDelete || catToDelete === "All" || catToDelete === "General") return;
     const isCustom = allCustomCategories.includes(catToDelete);
     if (isCustom) {
       if (deleteCustomCategory) {
@@ -277,32 +255,11 @@ export default function QuickAccess({
       } catch (e) {
         console.error("Failed to update custom categories in localStorage:", e);
       }
-    } else if (DEFAULT_NOTE_CATEGORIES.includes(catToDelete)) {
-      const updated = [...deletedDefaultCategories, catToDelete];
-      setDeletedDefaultCategories(updated);
-      try {
-        const agentKey = `${currentAgent?.company_id}_${currentAgent?.agent_initials}`;
-        localStorage.setItem(`rea_deleted_default_categories_${agentKey}`, JSON.stringify(updated));
-      } catch (e) {
-        console.error("Failed to save deleted default categories:", e);
-      }
-      if (showToast) showToast(`Removed default category "${catToDelete}"`, "info");
     }
 
     if (selectedNoteCategory === catToDelete) {
       setSelectedNoteCategory("All");
     }
-  };
-
-  const handleRestoreDefaultCategories = () => {
-    setDeletedDefaultCategories([]);
-    try {
-      const agentKey = `${currentAgent?.company_id}_${currentAgent?.agent_initials}`;
-      localStorage.removeItem(`rea_deleted_default_categories_${agentKey}`);
-    } catch (e) {
-      console.error("Failed to clear deleted default categories:", e);
-    }
-    if (showToast) showToast("Restored all default categories!", "success");
   };
 
   const handleToggleNoteSelection = (noteId) => {
@@ -331,7 +288,7 @@ export default function QuickAccess({
       );
       if (showToast) {
         showToast(
-          `📁 Moved ${selectedNoteIds.length} personal notes to category "${batchTargetCategory}"!`,
+          `📁 Moved ${selectedNoteIds.length} sticky notes to category "${batchTargetCategory}"!`,
           "success"
         );
       }
@@ -357,9 +314,12 @@ export default function QuickAccess({
           : recList;
 
   const filteredTabTemplates = useMemo(() => {
-    const matched = currentTabTemplates.filter((t) => {
+    const candidates = !currentTabTemplates.length && quickTab !== "private_notes" && noteSearchQuery.trim()
+      ? allTemplates
+      : currentTabTemplates;
+    const matched = candidates.filter((t) => {
       if (quickTab === "private_notes" && selectedNoteCategory !== "All") {
-        const noteCat = (t.category || "Personal Notes").trim();
+        const noteCat = (t.category || "General").trim();
         if (noteCat !== selectedNoteCategory) return false;
       }
 
@@ -372,17 +332,17 @@ export default function QuickAccess({
         (t.category_type && t.category_type.toLowerCase().includes(q))
       );
     });
-    // Favorites, Most Used and Recents keep their own order; Private Notes go most recently used first
+    // Favorites, Most Used and Recents keep their own order; Sticky Notes go most recently used first
     if (quickTab === "favorites") return matched;
     const ordered = quickTab === "private_notes" ? sortTemplatesByLastUsed(matched, recentIdOrder) : matched;
     return sortTemplatesBySearchRelevance(ordered, noteSearchQuery);
-  }, [currentTabTemplates, quickTab, selectedNoteCategory, noteSearchQuery, recentIdOrder]);
+  }, [allTemplates, currentTabTemplates, quickTab, selectedNoteCategory, noteSearchQuery, recentIdOrder]);
 
   const allSameCategory = useMemo(() => {
     if (!filteredTabTemplates || filteredTabTemplates.length === 0) return false;
-    const firstCat = (filteredTabTemplates[0].category || "Personal Notes").trim();
+    const firstCat = (filteredTabTemplates[0].category || "General").trim();
     return filteredTabTemplates.every(
-      (t) => (t.category || "Personal Notes").trim() === firstCat
+      (t) => (t.category || "General").trim() === firstCat
     );
   }, [filteredTabTemplates]);
 
@@ -402,7 +362,7 @@ export default function QuickAccess({
     setNewNoteName("");
     setNewNoteBody("");
     setNewNoteType("customer_reply");
-    setNewNoteCategory(selectedNoteCategory !== "All" ? selectedNoteCategory : "Personal Notes");
+    setNewNoteCategory(selectedNoteCategory !== "All" ? selectedNoteCategory : "General");
     setShowCreateNote(true);
   };
 
@@ -427,7 +387,7 @@ export default function QuickAccess({
     setNewNoteName(note.name || "");
     setNewNoteBody(note.body || "");
     setNewNoteType(note.category_type || "customer_reply");
-    setNewNoteCategory(note.category || "Personal Notes");
+    setNewNoteCategory(note.category || "General");
     setShowCreateNote(true);
   };
 
@@ -435,7 +395,7 @@ export default function QuickAccess({
     e.preventDefault();
     if (!newNoteName.trim() || !newNoteBody.trim()) return;
     setCreatingNote(true);
-    const cat = newNoteCategory.trim() || "Personal Notes";
+    const cat = newNoteCategory.trim() || "General";
     try {
       if (editingNote && updatePrivateNote) {
         const updated = await updatePrivateNote(editingNote.id, {
@@ -461,7 +421,7 @@ export default function QuickAccess({
       setEditingNote(null);
       setNewNoteName("");
       setNewNoteBody("");
-      setNewNoteCategory("Personal Notes");
+      setNewNoteCategory("General");
       setShowCreateNote(false);
     } catch (e) {
     } finally {
@@ -481,18 +441,70 @@ export default function QuickAccess({
 
   if (activeScreen !== "quick_access" || !currentAgent) return null;
 
+  function deliverTemplate(t, message, notice, append = false, source) {
+    const escalation = t.category_type === "tech_escalation";
+    if (append || escalation || source) return insertTemplate(message, notice, t.id, escalation, append, ...(source ? [source] : []));
+    return insertTemplate(message, notice, t.id);
+  }
+
+  const formTemplate = paramForm?.selection || activeTemplate;
+  const parameterDialog = paramForm && activeTemplate && String(activeTemplate.id) === String(paramForm.templateId) && usesMiniForm(activeTemplate) && (
+        <ParameterMiniForm
+          key={`${activeTemplate.id}-${paramForm.showHidden}`}
+          template={formTemplate}
+          placeholderList={paramForm.selection ? phList.filter(ph=>formTemplate.body.includes("{"+ph+"}")) : phList}
+          values={values}
+          setValues={setValues}
+          currentAgent={currentAgent}
+          generateMessage={generateMessage}
+          copyText={async (message, notice, id, telegramOnly, append, source) => {
+            const ok = await deliverTemplate(activeTemplate, message, notice, paramForm.append, source);
+            if (ok && activeTemplate.is_private_note) trackPrivateNoteUsage?.(activeTemplate.id);
+            return ok;
+          }}
+          copyToast="Quick message copied to clipboard! 📋"
+          initialShowHidden={paramForm.showHidden}
+          onClose={() => setParamForm(null)}
+        />
+      );
+
+  if (simpleReplies) return <>
+    <ReplyList key={JSON.stringify([currentAgent?.company_id,currentAgent?.agent_initials])} learning={learning} replyStatus={replyStatus} retryReplies={retryReplies} agent={currentAgent} onExtract={onExtract} categories={privateNoteCategories.filter(c => c !== "All")} notes={privList} createNote={createPrivateNote} updateNote={updatePrivateNote}
+      onMove={(id, target) => {
+        const index = key => favoriteIds.findIndex(value => String(value) === String(key));
+        const from = index(id), to = index(target);
+        if (from >= 0 && to >= 0) return moveFavorite(id, to - from);
+      }}
+      templates={allTemplates} favorites={favList} onStar={toggleFavorite}
+      channel={replyChannel} setChannel={setReplyChannel} onTools={onTools}
+      onPick={async (t, append) => {
+        setSelectedQuickId?.(t.id);
+        if (/\{[^}]+\}/.test(t.body || "")) {
+          setValues({});
+          setParamForm({ templateId: t.id, showHidden: false, append, selection: t });
+          return;
+        }
+        if (t.is_private_note || String(t.id).startsWith("priv_")) {
+          if (await deliverTemplate(t, generateMessage({}, t), "Note copied", append)) trackPrivateNoteUsage?.(t.id);
+          return;
+        }
+        deliverTemplate(t, generateMessage({}, t), "Reply copied", append);
+      }} />
+    {parameterDialog}
+  </>;
+
   return (
 
 
     <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-7xl mx-auto space-y-4 lg:space-y-0">
-      {/* High-frequency Private Note Smart Suggestion Banner */}
+      {/* High-frequency Sticky Note Smart Suggestion Banner */}
       {promptBannerNote && (
         <div className="lg:col-span-12 p-4 rounded-2xl border border-[#4cd34c]/40 bg-[#4cd34c]/10 text-xs flex flex-wrap items-center justify-between gap-3 shadow-md animate-fade-in">
           <div className="flex items-center gap-3">
             <Icon src="/bulb.png" fallback="💡" className="h-7 w-7" />
             <div>
               <div className="font-bold text-sm text-[var(--app-text)]">
-                Smart Suggestion: High Daily Frequency Private Note!
+                Smart Suggestion: High Daily Frequency Sticky Note!
               </div>
               <div style={{ color: "var(--text-muted)" }}>
                 You've used your private template <strong>"{promptBannerNote.name}"</strong> <strong>{promptBannerNote.use_count} times today</strong> (reaching the 150 daily uses threshold!). Would you like to share it as a Team Suggestion?
@@ -519,21 +531,13 @@ export default function QuickAccess({
         </div>
       )}
 
-      {/* Left Panel: Favorites & Recents & Private Notes Selector */}
+      {/* Left Panel: Favorites & Recents & Sticky Notes Selector */}
       <div
-        className="lg:col-span-7 rounded-3xl border p-6 shadow-[var(--panel-shadow)] backdrop-blur space-y-5"
+        className="lg:col-span-7 min-w-0 rounded-2xl border p-3 sm:p-5 shadow-[var(--panel-shadow)] space-y-3"
         style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-bold mb-1 flex items-center gap-2" style={{ color: "var(--app-text)" }}>
-              <img src="/star.png" alt="" className="h-5 w-5 object-contain" />
-              Quick Access & Favorites Center
-            </h2>
-            <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-              Instant access to your starred, most used, recently copied, and private agent response templates.
-            </p>
-          </div>
+          <h2 className="text-base font-bold text-[var(--app-text)]">Quick Access</h2>
           {quickTab === "private_notes" && (
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:justify-end">
               <button
@@ -547,7 +551,7 @@ export default function QuickAccess({
                     ? "bg-[#4cd34c]/20 border-[#4cd34c] text-[#4cd34c]"
                     : "border-[var(--field-border)] hover:bg-[var(--neutral-bg)] text-[var(--text-muted)]"
                 }`}
-                title="Multi-select personal notes to move to a category"
+                title="Multi-select sticky notes to move to a category"
               >
                 <Icon src="/batch.png" fallback="☑️" className="h-4 w-4" />
                 <span>{isMultiSelectMode ? "Exit Batch Mode" : "Batch Select"}</span>
@@ -556,7 +560,7 @@ export default function QuickAccess({
                 type="button"
                 onClick={() => setShowAddCategoryModal((prev) => !prev)}
                 className="px-3 py-1.5 rounded-xl border border-[#4cd34c]/40 text-[#4cd34c] font-bold text-xs hover:bg-[#4cd34c]/10 transition flex items-center gap-1 shrink-0 cursor-pointer"
-                title="Create a new custom category for private notes"
+                title="Create a new custom category for sticky notes"
               >
                 <Icon src="/folder.png" fallback="📁" className="h-4 w-4" />
                 <span>+ Add Category</span>
@@ -567,7 +571,7 @@ export default function QuickAccess({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 className="px-3 py-1.5 rounded-xl border border-[#4cd34c]/40 text-[#4cd34c] font-bold text-xs hover:bg-[#4cd34c]/10 transition flex items-center gap-1 shrink-0 cursor-pointer"
-                title="Import personal notes from JSON or CSV file"
+                title="Import sticky notes from JSON or CSV file"
               >
                 <Icon src="/import.png" fallback="📥" className="h-4 w-4" />
                 <span>Import Notes</span>
@@ -586,7 +590,7 @@ export default function QuickAccess({
                   type="button"
                   onClick={() => setShowExportMenu((prev) => !prev)}
                   className="px-3 py-1.5 rounded-xl border border-[#4cd34c]/40 text-[#4cd34c] font-bold text-xs hover:bg-[#4cd34c]/10 transition flex items-center gap-1 cursor-pointer"
-                  title="Export personal notes to JSON or CSV file"
+                  title="Export sticky notes to JSON or CSV file"
                 >
                   <Icon src="/export.png" fallback="📤" className="h-4 w-4" />
                   <span>Export Notes ▾</span>
@@ -634,7 +638,7 @@ export default function QuickAccess({
                 }}
                 className="px-3 py-1.5 rounded-xl bg-[#4cd34c] text-black font-bold text-xs shadow-sm hover:opacity-90 transition flex items-center gap-1 shrink-0 cursor-pointer"
               >
-                {showCreateNote ? "✕ Close Form" : "+ Add Private Note"}
+                {showCreateNote ? "✕ Close Form" : "+ Add Sticky Note"}
               </button>
             </div>
           )}
@@ -694,7 +698,7 @@ export default function QuickAccess({
           <div className="p-4 rounded-2xl border bg-[var(--field-bg)] space-y-3 shadow-md border-[#4cd34c]/60 animate-fade-in">
             <div className="flex items-center justify-between font-bold text-xs text-[#4cd34c]">
               <span className="flex items-center gap-1.5">
-                <Icon src="/folder.png" fallback="📁" className="h-5 w-5" /> Create New Custom Private Note Category
+                <Icon src="/folder.png" fallback="📁" className="h-5 w-5" /> Create New Custom Sticky Note Category
               </span>
               <button
                 type="button"
@@ -709,7 +713,7 @@ export default function QuickAccess({
               </button>
             </div>
             <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-              Add custom categories (e.g. VIP Desk, Billing Escalations, Account Audits) to organize your personal notes in the Private Notes center.
+              Add custom categories (e.g. VIP Desk, Billing Escalations, Account Audits) to organize your sticky notes in the Sticky Notes center.
             </p>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <input
@@ -756,7 +760,7 @@ export default function QuickAccess({
           </div>
         )}
 
-        {/* Create / Edit Private Note Form */}
+        {/* Create / Edit Sticky Note Form */}
         {showCreateNote && (
           <form ref={noteFormRef} onSubmit={handleSavePrivateNote} className="scroll-mt-4 p-4 rounded-2xl border bg-[var(--field-bg)] space-y-3 shadow-md" style={{ borderColor: "#4cd34c" }}>
             <div className="font-bold text-xs text-[#4cd34c] flex items-center justify-between">
@@ -800,11 +804,6 @@ export default function QuickAccess({
                   style={{ borderColor: "var(--field-border)", backgroundColor: "var(--app-bg)", color: "var(--app-text)" }}
                 />
                 <datalist id="private-note-categories-list">
-                  <option value="Personal Notes" />
-                  <option value="Refunds & Payments" />
-                  <option value="Account Verification" />
-                  <option value="Escalation Checklists" />
-                  <option value="Customer Support" />
                   {privateNoteCategories.filter((c) => c !== "All").map((cat) => (
                     <option key={cat} value={cat} />
                   ))}
@@ -883,14 +882,14 @@ export default function QuickAccess({
                 disabled={creatingNote}
                 className="px-4 py-1.5 rounded-xl bg-[#4cd34c] text-black font-bold text-xs hover:opacity-90 transition"
               >
-                {creatingNote ? "Saving..." : (editingNote ? "Update Private Note" : "Save Private Note")}
+                {creatingNote ? "Saving..." : (editingNote ? "Update Sticky Note" : "Save Sticky Note")}
               </button>
             </div>
           </form>
         )}
 
         {/* Sub-Tab Navigation */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 border-b pb-3" style={{ borderColor: "var(--field-border)" }}>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" style={{ borderColor: "var(--field-border)" }}>
           <button
             type="button"
             onClick={() => setQuickTab("favorites")}
@@ -949,7 +948,7 @@ export default function QuickAccess({
             }`}
             style={{ borderColor: quickTab === "private_notes" ? "#4cd34c" : "var(--field-border)" }}
           >
-            <span className="flex items-center gap-1.5"><Icon src="/locked.png" fallback="🔒" className="h-4 w-4" /> Private Notes</span>
+            <span className="flex items-center gap-1.5"><Icon src="/locked.png" fallback="🔒" className="h-4 w-4" /> Sticky Notes</span>
             <span className="text-[10px] rounded-full px-1.5 py-0.2 bg-[#4cd34c]/20 font-bold">{privList.length}</span>
           </button>
         </div>
@@ -990,7 +989,7 @@ export default function QuickAccess({
             {(isCategoryHovered || isCategoryPinExpanded) && (
               <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--field-border)] animate-fade-in">
                 {privateNoteCategories.map((cat) => {
-                  const count = cat === "All" ? privList.length : privList.filter((n) => (n.category || "Personal Notes").trim() === cat).length;
+                  const count = cat === "All" ? privList.length : privList.filter((n) => (n.category || "General").trim() === cat).length;
                   const isSelected = selectedNoteCategory === cat;
                   const isCustom = allCustomCategories.includes(cat);
                   return (
@@ -1017,7 +1016,7 @@ export default function QuickAccess({
                           {count}
                         </span>
                       </button>
-                      {cat !== "All" && (
+                      {isCustom && cat !== "General" && cat !== "All" && (
                         <button
                           type="button"
                           onClick={(e) => {
@@ -1047,14 +1046,14 @@ export default function QuickAccess({
         )}
 
         {/* Search Bar for Notes & Templates (Positioned Under Category Filter) */}
-        <div className="relative">
+        <div className="sticky top-0 z-10 bg-[var(--panel-bg)] py-1">
           <input
             type="text"
             value={noteSearchQuery}
             onChange={(e) => setNoteSearchQuery(e.target.value)}
             placeholder={
               quickTab === "private_notes"
-                ? "🔍 Search Personal Notes by title or content..."
+                ? "🔍 Search Sticky Notes by title or content..."
                 : "🔍 Search templates by title or content..."
             }
             className="w-full rounded-xl border px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#4cd34c] transition pr-8"
@@ -1077,7 +1076,7 @@ export default function QuickAccess({
         </div>
 
         {/* Template List Cards */}
-        <div className="space-y-3 max-h-[32rem] overflow-y-auto pr-1">
+        <div className="space-y-1.5 max-h-[32rem] overflow-y-auto pr-1">
           {noteSearchQuery.trim() && filteredTabTemplates.length === 0 ? (
             <div
               className="p-6 text-center rounded-2xl border backdrop-blur space-y-2"
@@ -1085,7 +1084,7 @@ export default function QuickAccess({
             >
               <div className="flex justify-center"><Icon src="/search.png" fallback="🔍" className="h-8 w-8" /></div>
               <div className="font-bold text-sm text-[var(--app-text)]">
-                No matching {quickTab === "private_notes" ? "personal notes" : "templates"} found
+                No matching {quickTab === "private_notes" ? "sticky notes" : "templates"} found
               </div>
               <p className="text-xs max-w-sm mx-auto">
                 No items match your search for "{noteSearchQuery}". Try broadening your search terms.
@@ -1098,7 +1097,7 @@ export default function QuickAccess({
                 Clear Search Filter
               </button>
             </div>
-          ) : currentTabTemplates.length === 0 ? (
+          ) : currentTabTemplates.length === 0 && !noteSearchQuery.trim() ? (
             <div className="space-y-4">
               <div
                 className="p-6 text-center rounded-2xl border backdrop-blur space-y-2"
@@ -1107,17 +1106,17 @@ export default function QuickAccess({
                 <div className="flex justify-center"><Icon src="/favorites.png" fallback="⭐" className="h-8 w-8" /></div>
                 <div className="font-bold text-sm text-[var(--app-text)]">
                   {quickTab === "favorites"
-                    ? "No Starred Favorites Yet"
+                    ? "Choose your favorites"
                     : quickTab === "most_used"
                       ? "No Copy Statistics Recorded Yet"
                       : quickTab === "private_notes"
-                        ? "No Private Notes Created Yet"
+                        ? "No Sticky Notes Created Yet"
                         : "No Recently Used Templates"}
                 </div>
                 <p className="text-xs max-w-sm mx-auto">
                   {quickTab === "private_notes"
                     ? "Create private response templates that are visible only to you. High-frequency notes can be shared with the team!"
-                    : (<>Click the <Icon src="/favorites.png" fallback="⭐" className="h-4 w-4" /> Star icon on any template below or across Tech Escalation and Customer Reply to add it to your Favorites list!</>)}
+                    : (<>Click the <Icon src="/favorites.png" fallback="⭐" className="h-4 w-4" /> to pin a template to Favorites.</>)}
                 </p>
                 {quickTab === "private_notes" && (
                   <button
@@ -1125,7 +1124,7 @@ export default function QuickAccess({
                     onClick={handleStartCreateNote}
                     className="mt-2 px-4 py-2 rounded-xl bg-[#4cd34c] text-black font-bold text-xs shadow-sm hover:opacity-90 transition"
                   >
-                    + Create First Private Note
+                    + Create First Sticky Note
                   </button>
                 )}
               </div>
@@ -1147,7 +1146,7 @@ export default function QuickAccess({
                         }
                         const msgToCopy = generateMessage ? generateMessage({}, t) : (t.body || "");
                         if (msgToCopy && copyText) {
-                          copyText(msgToCopy, "Quick message copied to clipboard! 📋", t.id);
+                          deliverTemplate(t, msgToCopy, "Quick message copied to clipboard! 📋");
                         }
                       }}
                       className={`p-3 rounded-2xl border cursor-pointer transition flex items-center justify-between ${
@@ -1196,7 +1195,7 @@ export default function QuickAccess({
               const favoriteIndex = favIds.findIndex((id) => String(id) === String(t.id));
               const copyCount = isPrivateNote ? (t.use_count || 0) : (counts[t.id] || 0);
               const isPreviewExpanded = String(expandedPreviewId) === String(t.id);
-              const hasLongBody = (t.body || "").length > 80 || (t.body || "").includes("\n");
+              const hasLongBody = Boolean(t.body);
 
               const isSelectedInBatch = selectedNoteIds.includes(t.id);
 
@@ -1214,13 +1213,13 @@ export default function QuickAccess({
                         return;
                       }
                       const msgToCopy = generateMessage ? generateMessage({}, t) : (t.body || "");
-                      if (!(await copyText?.(msgToCopy, "Quick message copied to clipboard! 📋", t.id))) return;
+                      if (!(await deliverTemplate(t, msgToCopy, "Quick message copied to clipboard! 📋"))) return;
                       if (isPrivateNote && trackPrivateNoteUsage) {
                         trackPrivateNoteUsage(t.id);
                       }
                     }
                   }}
-                  className={`p-3.5 rounded-2xl border cursor-pointer transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0 ${
+                  className={`px-3 py-2 rounded-xl border cursor-pointer transition flex items-center justify-between gap-2 min-w-0 ${isPrivateNote ? "flex-col sm:flex-row" : ""} ${
                     isSelectedInBatch
                       ? "border-[#4cd34c] ring-2 ring-[#4cd34c]/50 bg-[#4cd34c]/15"
                       : t.id === activeTemplate?.id
@@ -1251,7 +1250,7 @@ export default function QuickAccess({
                       {!allSameGroupType && (
                         quickTab !== "private_notes" && isPrivateNote ? (
                           <span className="text-[10px] shrink-0 rounded-full border px-2 py-0.5 font-semibold border-[#4cd34c] text-[#4cd34c]">
-                            <Icon src="/locked.png" fallback="🔒" className="h-3 w-3 mr-1" />Private Note
+                            <Icon src="/locked.png" fallback="🔒" className="h-3 w-3 mr-1" />Sticky Note
                           </span>
                         ) : (
                           quickTab !== "private_notes" && (
@@ -1264,7 +1263,7 @@ export default function QuickAccess({
                     </div>
 
                     <div
-                      className={`text-xs font-mono max-w-full min-w-0 break-words ${isPreviewExpanded ? "whitespace-pre-wrap" : "line-clamp-3"}`}
+                      className={`text-xs max-w-full min-w-0 break-words ${isPreviewExpanded ? "whitespace-pre-wrap" : "line-clamp-1"}`}
                       style={{ color: "var(--text-muted)" }}
                     >
                       {t.body}
@@ -1279,13 +1278,13 @@ export default function QuickAccess({
                         className="pt-0.5 text-[10px] font-bold text-[#4cd34c] hover:underline"
                         aria-expanded={isPreviewExpanded}
                       >
-                        {isPreviewExpanded ? "Show less" : "Show full message"}
+                        {isPreviewExpanded ? "Show less" : "Preview"}
                       </button>
                     )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0 self-start sm:self-center">
-                    {copyCount > 0 ? (
+                    {copyCount > 0 && (isPrivateNote || isPreviewExpanded) ? (
                       <span className="text-[10px] font-semibold rounded-full bg-[#4cd34c]/10 text-[#4cd34c] border border-[#4cd34c]/30 px-2 py-0.5">
                         {copyCount} {copyCount === 1 ? "use" : "uses"}
                       </span>
@@ -1313,7 +1312,7 @@ export default function QuickAccess({
                           handleStartEditNote(t);
                         }}
                         className="p-1 rounded-lg text-xs hover:text-[#4cd34c] transition cursor-pointer"
-                        title="Edit Private Note"
+                        title="Edit Sticky Note"
                       >
                         <Icon src="/edit.png" fallback="✏️" className="h-4 w-4" />
                       </button>
@@ -1324,12 +1323,12 @@ export default function QuickAccess({
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (deletePrivateNote && confirm(`Delete private note "${t.name}"?`)) {
+                          if (deletePrivateNote && confirm(`Delete sticky note "${t.name}"?`)) {
                             deletePrivateNote(t.id);
                           }
                         }}
                         className="p-1 rounded-lg text-xs hover:text-red-400 transition cursor-pointer"
-                        title="Delete Private Note"
+                        title="Delete Sticky Note"
                       >
                         <Icon src="/bin.png" fallback="🗑️" className="h-4 w-4" />
                       </button>
@@ -1854,7 +1853,7 @@ export default function QuickAccess({
             </div>
 
             {/* Translation Action Buttons */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => handleTranslate && handleTranslate(generatedMsg, sourceLang, targetLang)}
@@ -1933,21 +1932,7 @@ export default function QuickAccess({
         </div>
       </div>
 
-      {paramForm && activeTemplate && String(activeTemplate.id) === String(paramForm.templateId) && usesMiniForm(activeTemplate) && (
-        <ParameterMiniForm
-          key={`${activeTemplate.id}-${paramForm.showHidden}`}
-          template={activeTemplate}
-          placeholderList={phList}
-          values={values}
-          setValues={setValues}
-          currentAgent={currentAgent}
-          generateMessage={generateMessage}
-          copyText={copyText}
-          copyToast="Quick message copied to clipboard! 📋"
-          initialShowHidden={paramForm.showHidden}
-          onClose={() => setParamForm(null)}
-        />
-      )}
+      {parameterDialog}
     </section>
   );
 }

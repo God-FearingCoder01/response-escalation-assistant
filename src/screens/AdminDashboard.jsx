@@ -89,6 +89,7 @@ export default function AdminDashboard({
   const fileRef = useRef(null);
   const templateFormRef = useRef(null);
   const templateBodyRef = useRef(null);
+  const [section,setSection]=useState("Templates");
   const [adminTemplateSearch, setAdminTemplateSearch] = useState("");
   const [selectedTplIds, setSelectedTplIds] = useState([]);
 
@@ -528,30 +529,23 @@ export default function AdminDashboard({
 
   return (
     <section className="max-w-7xl mx-auto space-y-8">
-      <TimetableImportPanel activeScreen={activeScreen} agents={agents} currentAgent={currentAgent} showToast={showToast} />
-      <div className="flex items-center justify-between border-b pb-4" style={{ borderColor: "var(--panel-border)" }}>
-        <div>
-          <h2 className="text-2xl font-bold flex items-center gap-2" style={{ color: "var(--app-text)" }}>
-            <img src="/admin.png" alt="System Admin" className="h-7 w-7 shrink-0 object-contain" />
-            System Admin Control Panel
-          </h2>
-          <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-            Manage global response templates, categories, agent credentials, and system security PIN.
-          </p>
-        </div>
-        <span className="rounded-full border px-3 py-1 text-xs uppercase font-bold tracking-wider text-[#f1c84b] border-[#f1c84b]/40 bg-[#f1c84b]/10">
-          Admin Privilege Mode
-        </span>
-      </div>
-
+      <header>
+        <h1 className="text-2xl font-bold">Administration</h1>
+        <nav aria-label="Administration" className="flex flex-wrap gap-2 mt-4">
+          {["Templates","Agents","Security","Phrases","Shifts","Timetables","Variables","Extraction rules"].map(name=>
+            <button key={name} onClick={()=>setSection(name)} aria-pressed={section===name}
+              className="px-3 py-2 rounded-xl text-sm font-semibold bg-[var(--field-bg)] aria-pressed:bg-[#4cd34c] aria-pressed:text-black">{name}</button>)}
+        </nav>
+      </header>
+      {section==="Timetables" && <TimetableImportPanel activeScreen={activeScreen} agents={agents} currentAgent={currentAgent} showToast={showToast} />}
       {/* SECTION 1: TEMPLATE MANAGEMENT */}
-      <div
+      <div hidden={section!=="Templates"}
         className="rounded-3xl border p-6 shadow-[var(--panel-shadow)] backdrop-blur space-y-6"
         style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}
       >
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-bold" style={{ color: "var(--app-text)" }}>
-            1. Message Template Management
+            Message templates
           </h3>
           <div className="flex gap-2">
             <button
@@ -1354,9 +1348,9 @@ export default function AdminDashboard({
       </div>
 
       {/* SECTION 2: AGENT PROFILE CONTROL MANAGEMENT */}
-      <div className="rounded-3xl border p-6 shadow-[var(--panel-shadow)] backdrop-blur space-y-6" style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}>
+      <div hidden={section!=="Agents"} className="rounded-3xl border p-6 shadow-[var(--panel-shadow)] backdrop-blur space-y-6" style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}>
         <h3 className="text-lg font-bold" style={{ color: "var(--app-text)" }}>
-          2. Agent Profile Control
+          Agent profiles
         </h3>
 
         {/* Create/Edit Agent Form */}
@@ -1554,11 +1548,11 @@ export default function AdminDashboard({
       </div>
 
       {/* SECTION 3: SYSTEM ADMIN SECURITY & PIN MANAGEMENT */}
-      <div className="rounded-3xl border p-6 shadow-[var(--panel-shadow)] backdrop-blur space-y-4" style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}>
+      <div hidden={section!=="Security"} className="rounded-3xl border p-6 shadow-[var(--panel-shadow)] backdrop-blur space-y-4" style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}>
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-lg font-bold" style={{ color: "var(--app-text)" }}>
-              3. Profile Security & PIN Control
+              Profile security
             </h3>
             <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
               Update the 4-digit PIN required to sign in as your agent profile.
@@ -1654,12 +1648,12 @@ export default function AdminDashboard({
       </div>
 
       {/* SECTION 4: PRESET CUSTOMER SUPPORT PHRASES MANAGEMENT */}
-      <div className="rounded-3xl border p-6 shadow-[var(--panel-shadow)] backdrop-blur space-y-6" style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}>
+      <div hidden={section!=="Phrases"} className="rounded-3xl border p-6 shadow-[var(--panel-shadow)] backdrop-blur space-y-6" style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}>
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-lg font-bold flex items-center gap-2" style={{ color: "var(--app-text)" }}>
               <img src="/globe.png" alt="Globe" className="h-5 w-5 shrink-0 object-contain" />
-              4. Preset Customer Support Phrases Control
+              Support phrases
             </h3>
             <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
               Configure quick preset phrases displayed on the English ⇄ Shona / Ndebele Translation Center.
@@ -1812,14 +1806,14 @@ export default function AdminDashboard({
       </div>
 
       {/* SECTION 5: SHIFT ISSUE REGISTER (SIR) CONTROL */}
-      <div
+      <div hidden={section!=="Shifts"}
         className="rounded-3xl border p-6 shadow-[var(--panel-shadow)] backdrop-blur space-y-8"
         style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}
       >
         <div className="border-b pb-4" style={{ borderColor: "var(--panel-border)" }}>
           <h3 className="text-lg font-bold flex items-center gap-2.5" style={{ color: "var(--app-text)" }}>
             <img src="/clipboard.png" alt="Register" className="h-6 w-6 shrink-0 object-contain" />
-            5. Shift Issue Register (SIR) Company Control
+            Shift settings
           </h3>
           <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
             Define custom shift hours (including overnight shifts) and predefine escalation target options for support agents.
@@ -2015,11 +2009,11 @@ export default function AdminDashboard({
       </div>
 
       {/* SECTION 7: REUSABLE INFORMATION & TEMPLATE MIGRATION TOOL */}
-      <div className="rounded-3xl border p-6 shadow-[var(--panel-shadow)] backdrop-blur space-y-6" style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}>
+      <div hidden={section!=="Variables"} className="rounded-3xl border p-6 shadow-[var(--panel-shadow)] backdrop-blur space-y-6" style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4" style={{ borderColor: "var(--panel-border)" }}>
           <div>
             <h3 className="text-lg font-bold" style={{ color: "var(--app-text)" }}>
-              7. Reusable Information & Global Template Variables
+              Template variables
             </h3>
             <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
               Centrally manage shared information & migrate existing hard-coded template contact data.
@@ -2303,7 +2297,7 @@ export default function AdminDashboard({
       </div>
 
       {/* SECTION 8: SMART EXTRACTOR RULES */}
-      <div
+      <div hidden={section!=="Extraction rules"}
         className="rounded-3xl border p-6 shadow-[var(--panel-shadow)] backdrop-blur transition-all"
         style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}
       >
