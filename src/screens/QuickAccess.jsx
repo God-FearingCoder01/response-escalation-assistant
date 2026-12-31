@@ -1,3 +1,5 @@
+import {ImportText} from "../components/Notepad";
+import {downloadNotepad} from "../utils/notepad";
 import ReplyList from "../components/ReplyList";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { getDateAutoValues, resolveConditionalMappings, formatDateTimeString, sanitizeAccountNumber, toHTMLDateValue, toHTMLTimeValue } from "../services/api";
@@ -122,15 +124,17 @@ export default function QuickAccess({
     promptBannerNote,
     dismissPromptBanner,
     exportPrivateNotes,
-    importPrivateNotes,
+    importPrivateNotes, importTextNotes, loading:notesLoading,
   } = privateNotesHook || {};
 
+  const [textFile,setTextFile]=useState(null);
   const fileInputRef = useRef(null);
   const [showExportMenu, setShowExportMenu] = useState(false);
 
   const handleFileImportSelect = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (/\.txt$/i.test(file.name)){setTextFile(file);e.target.value="";return;}
     const reader = new FileReader();
     reader.onload = async (event) => {
       const content = event.target?.result;
@@ -469,7 +473,7 @@ export default function QuickAccess({
       );
 
   if (simpleReplies) return <>
-    <ReplyList key={JSON.stringify([currentAgent?.company_id,currentAgent?.agent_initials])} learning={learning} replyStatus={replyStatus} retryReplies={retryReplies} agent={currentAgent} onExtract={onExtract} categories={privateNoteCategories.filter(c => c !== "All")} notes={privList} createNote={createPrivateNote} updateNote={updatePrivateNote}
+    <ReplyList notesLoading={notesLoading} importTextNotes={importTextNotes} key={JSON.stringify([currentAgent?.company_id,currentAgent?.agent_initials])} learning={learning} replyStatus={replyStatus} retryReplies={retryReplies} agent={currentAgent} onExtract={onExtract} categories={privateNoteCategories.filter(c => c !== "All")} notes={privList} createNote={createPrivateNote} updateNote={updatePrivateNote}
       onMove={(id, target) => {
         const index = key => favoriteIds.findIndex(value => String(value) === String(key));
         const from = index(id), to = index(target);
@@ -571,7 +575,7 @@ export default function QuickAccess({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 className="px-3 py-1.5 rounded-xl border border-[#4cd34c]/40 text-[#4cd34c] font-bold text-xs hover:bg-[#4cd34c]/10 transition flex items-center gap-1 shrink-0 cursor-pointer"
-                title="Import sticky notes from JSON or CSV file"
+                title="Import sticky notes from TXT, JSON or CSV file"
               >
                 <Icon src="/import.png" fallback="📥" className="h-4 w-4" />
                 <span>Import Notes</span>
@@ -579,18 +583,20 @@ export default function QuickAccess({
               <input
                 type="file"
                 ref={fileInputRef}
-                accept=".json,.csv"
+                accept=".json,.csv,.txt"
                 onChange={handleFileImportSelect}
                 className="hidden"
               />
 
+              {textFile && <ImportText file={textFile} notes={privList} onImport={importTextNotes} loading={notesLoading}
+                onClose={ids=>{setTextFile(null);if(ids)showToast?.(ids.length+" notes imported into General.");}}/>}
               {/* Export Notes Dropdown */}
               <div className="relative shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowExportMenu((prev) => !prev)}
                   className="px-3 py-1.5 rounded-xl border border-[#4cd34c]/40 text-[#4cd34c] font-bold text-xs hover:bg-[#4cd34c]/10 transition flex items-center gap-1 cursor-pointer"
-                  title="Export sticky notes to JSON or CSV file"
+                  title="Export sticky notes to TXT, JSON or CSV file"
                 >
                   <Icon src="/export.png" fallback="📤" className="h-4 w-4" />
                   <span>Export Notes ▾</span>
@@ -600,6 +606,8 @@ export default function QuickAccess({
                     className="absolute right-0 mt-1 w-36 rounded-xl border shadow-xl z-30 overflow-hidden py-1"
                     style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}
                   >
+                    <button type="button" disabled={!privList.length} onClick={()=>{downloadNotepad(privList);setShowExportMenu(false);}}
+                      className="w-full text-left px-3 py-1.5 text-xs font-bold hover:bg-[#4cd34c]/20">Notepad (.txt)</button>
                     <button
                       type="button"
                       onClick={() => {

@@ -225,3 +225,33 @@ def track_private_note_usage(
         session.commit()
         session.refresh(existing)
         return existing
+
+
+@router.post("/private-notes/import-text")
+def import_text_notes(
+    notes: List[PrivateNoteCreate],
+    identity: dict = Depends(require_agent_session),
+):
+    """Append a Notepad file in source order, without modifying existing notes."""
+    if not 1 <= len(notes) <= 2000 or sum(len(n.body) for n in notes) > 2_097_152:
+        raise HTTPException(400, "Import up to 2,000 notes and 2 MB at a time.")
+    cid, initials = identity["company_id"], identity["agent_initials"]
+    with Session(engine) as session:
+        existing = session.exec(select(PrivateNote.body).where(
+            PrivateNote.company_id == cid, PrivateNote.agent_initials == initials
+        )).all()
+        seen = {s.replace("\r\n", "\n").strip() for s in existing}
+        added = []
+        for note in notes:
+            body = note.body.replace("\r\n", "\n").strip()
+            if not body or body in seen:
+                continue
+            seen.add(body)
+            item = PrivateNote(company_id=cid, agent_initials=initials, category="General",
+                               body=body, name=(note.name.strip() or body.splitlines()[0])[:64])
+            session.add(item)
+            added.append(item)
+        session.flush()
+        ids = [item.id for item in added]
+        session.commit()
+        return {"ids": ids}

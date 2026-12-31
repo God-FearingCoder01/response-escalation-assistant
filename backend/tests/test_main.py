@@ -498,3 +498,17 @@ def test_browser_shift_resume_and_sign_out():
         assert browser.post(path, headers={**headers, "X-REA-Session": "wrong"}).status_code == 401
         assert browser.post(path, headers={**headers, "X-REA-Shift": "end"}).status_code == 200
         assert browser.post(path, headers=headers).status_code == 401
+
+
+def test_import_notepad_in_order_for_current_agent_only():
+    path = "/private-notes/import-text"
+    headers = get_agent_admin_headers()
+    data = [{"name": "Greeting", "body": "Welcome", "agent_initials": "OTHER", "company_id": 3},
+            {"name": "Steps", "body": "1. Menu\n2. Transactions"}, {"name": "Repeat", "body": "Welcome"}]
+    assert client.post(path, json=data).status_code == 401
+    ids = client.post(path, json=data, headers=headers).json()["ids"]
+    assert len(ids) == 2
+    assert client.post(path, json=data, headers=headers).json()["ids"] == []
+    saved = {n["id"]: n for n in client.get("/private-notes", headers=headers).json()}
+    assert [saved[i]["body"] for i in ids] == ["Welcome", "1. Menu\n2. Transactions"]
+    assert all(saved[i]["agent_initials"] == "SA" and saved[i]["company_id"] == 1 for i in ids)

@@ -1277,3 +1277,22 @@ export async function saveReportingApi(settings) {
   if (!response.ok) throw new Error(parseApiError(await response.json().catch(() => null), "Retry saving."));
   return response.json();
 }
+
+export async function importTextNotesApi(notes) {
+  const headers=getCompanyHeaders();
+  const response=await fetch(API_BASE+"/private-notes/import-text",{
+    method:"POST", headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(notes)
+  });
+  // Older deployments only expose the single-note API. Keep writes ordered.
+  if ([404,405].includes(response.status)) {
+    const ids=[];
+    for (const note of notes) {
+      if (getCompanyHeaders()["X-Agent-Token"]!==headers["X-Agent-Token"]) throw new Error("Session changed.");
+      const saved=await createPrivateNoteApi(note,headers["X-Agent-Initials"]);
+      ids.push(saved.id);
+    }
+    return ids;
+  }
+  if (!response.ok) throw new Error("Could not complete the import. Check your connection and retry.");
+  return (await response.json()).ids;
+}
