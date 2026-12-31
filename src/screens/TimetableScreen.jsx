@@ -1,3 +1,4 @@
+import {BackToBack} from "../components/BackToBack";
 import { useEffect, useMemo, useState } from "react";
 import { fetchAdminTimetableArchiveApi, fetchMasterTimetableApi, fetchMyTimetableApi, fetchShiftMatesApi, fetchTimetableArchiveApi } from "../services/api";
 import Icon from "../components/Icon";
@@ -200,6 +201,7 @@ export default function TimetableScreen({ activeScreen, currentAgent }) {
         </div>
 
         {loading ? <div className="rounded-2xl border p-8 text-center text-sm" style={{ borderColor: "var(--panel-border)", color: "var(--text-muted)" }}>Loading timetable…</div> : schedule && <>
+          <BackToBack schedules={[schedule]} personal/>
           <div className="min-[850px]:hidden rounded-xl border border-[var(--field-border)] p-2">
             <div className="grid grid-cols-7 text-center gap-1">
               {["Su","Mo","Tu","We","Th","Fr","Sa"].map(day =>
