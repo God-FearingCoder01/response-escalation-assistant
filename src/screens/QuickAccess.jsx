@@ -124,7 +124,7 @@ export default function QuickAccess({
     promptBannerNote,
     dismissPromptBanner,
     exportPrivateNotes,
-    importPrivateNotes, importTextNotes, loading:notesLoading,
+    importPrivateNotes, reshapeNote, importTextNotes, loading:notesLoading,
   } = privateNotesHook || {};
 
   const [textFile,setTextFile]=useState(null);
@@ -473,7 +473,7 @@ export default function QuickAccess({
       );
 
   if (simpleReplies) return <>
-    <ReplyList notesLoading={notesLoading} importTextNotes={importTextNotes} key={JSON.stringify([currentAgent?.company_id,currentAgent?.agent_initials])} learning={learning} replyStatus={replyStatus} retryReplies={retryReplies} agent={currentAgent} onExtract={onExtract} categories={privateNoteCategories.filter(c => c !== "All")} notes={privList} createNote={createPrivateNote} updateNote={updatePrivateNote}
+    <ReplyList reshapeNote={reshapeNote} deleteNote={deletePrivateNote} notesLoading={notesLoading} importTextNotes={importTextNotes} key={JSON.stringify([currentAgent?.company_id,currentAgent?.agent_initials])} learning={learning} replyStatus={replyStatus} retryReplies={retryReplies} agent={currentAgent} onExtract={onExtract} categories={privateNoteCategories.filter(c => c !== "All")} notes={privList} createNote={createPrivateNote} updateNote={updatePrivateNote}
       onMove={(id, target) => {
         const index = key => favoriteIds.findIndex(value => String(value) === String(key));
         const from = index(id), to = index(target);

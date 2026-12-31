@@ -5,7 +5,7 @@ import { agentLabel } from "./ToolMenu";
 import { searchReplies } from "../utils/searchUtils";
 import { Fragment, useState } from "react";
 
-export default function ReplyList({ importTextNotes, notesLoading, learning, replyStatus="ready", retryReplies, agent, onExtract, templates, favorites, notes = [], categories = [], onMove, createNote, updateNote, onPick, onStar, onTools, channel, setChannel }) {
+export default function ReplyList({ reshapeNote, deleteNote, importTextNotes, notesLoading, learning, replyStatus="ready", retryReplies, agent, onExtract, templates, favorites, notes = [], categories = [], onMove, createNote, updateNote, onPick, onStar, onTools, channel, setChannel }) {
   const preference = "rea_favorites_" + JSON.stringify([agent?.company_id,agent?.agent_initials]);
   const viewKey="notepad:"+preference;
   const [plain,setPlain]=useState(()=>localStorage.getItem(viewKey)==="yes");
@@ -221,7 +221,7 @@ export default function ReplyList({ importTextNotes, notesLoading, learning, rep
       </div>
       </>}
     </header>
-    {!draft && personal && plain && !importing && <Notepad notes={notes} query={query} loading={notesLoading}
+    {!draft && personal && plain && !importing && <Notepad reshapeNote={reshapeNote} deleteNote={deleteNote} notes={notes} query={query} loading={notesLoading}
       onPick={onPick} onEdit={note=>setDraft({...note})} storageKey={viewKey}/>}
     {!draft && !(personal && plain) && <div key={personal + term} className="max-h-[calc(100dvh-18rem)] overflow-y-auto">
       {!personal && !replies.length && replyStatus!=="ready" ?

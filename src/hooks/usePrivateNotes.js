@@ -2,6 +2,7 @@ import {prepareNotes,splitText} from "../utils/notepad";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   importTextNotesApi,
+  reshapeNoteApi,
   fetchPrivateNotesApi,
   createPrivateNoteApi,
   updatePrivateNoteApi,
@@ -319,6 +320,7 @@ export function usePrivateNotes({ currentAgent, showToast, refreshSuggestions })
     dismissPromptBanner,
     exportPrivateNotes,
     importPrivateNotes,
+    reshapeNote: async (...args) => { await reshapeNoteApi(...args); await refreshPrivateNotes(); },
     importTextNotes: async notes => {
       setLoading(true);
       try { return await importTextNotesApi(notes); }

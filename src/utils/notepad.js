@@ -4,7 +4,7 @@ const normalize = text => text.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n").trim
 
 export function noteOrder(notes) {
   const id = note => Number(note.raw_id ?? String(note.id).replace(/^priv_/,""));
-  return [...notes].sort((a,b)=>id(a)-id(b));
+  return [...notes].sort((a,b)=> (a.created_at||"").localeCompare(b.created_at||"") || id(a)-id(b));
 }
 
 export function splitText(text,mode="auto") {
