@@ -1296,3 +1296,15 @@ export async function importTextNotesApi(notes) {
   if (!response.ok) throw new Error("Could not complete the import. Check your connection and retry.");
   return (await response.json()).ids;
 }
+
+export async function reshapeNoteApi(note,previous,offset) {
+  const params=new URLSearchParams({note_id:note.raw_id});
+  if(previous) params.set("previous_id",previous.raw_id);
+  const data=previous ? {previous_body:previous.body} :
+    {left:note.body.slice(0,offset),right:note.body.slice(offset)};
+  const res=await fetch(API_BASE+"/private-notes/reshape?"+params,{
+    method:"POST",headers:{...getCompanyHeaders(),"Content-Type":"application/json"},
+    body:JSON.stringify({body:note.body,...data})
+  });
+  if(!res.ok) throw new Error(res.status===409?"Notes changed. Refresh and try again.":"Could not save. Check that the REA server is up to date.");
+}

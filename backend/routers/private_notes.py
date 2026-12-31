@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from typing import List, Optional
-from fastapi import APIRouter, HTTPException, Depends, Header
+from fastapi import APIRouter, HTTPException, Depends, Header, Body
 from sqlmodel import Session, select, col
 
 from backend.database import engine
@@ -255,3 +255,40 @@ def import_text_notes(
         ids = [item.id for item in added]
         session.commit()
         return {"ids": ids}
+
+
+@router.post("/private-notes/reshape")
+def reshape_note(note_id: int, body: str = Body(...),
+                 previous_id: Optional[int] = None, previous_body: Optional[str] = Body(None),
+                 left: Optional[str] = Body(None),
+                 right: Optional[str] = Body(None),
+                 identity: dict = Depends(require_agent_session)):
+    """Apply a join or split in one transaction, checking the displayed text."""
+    with Session(engine) as session:
+        notes = session.exec(select(PrivateNote).where(
+            PrivateNote.company_id == identity["company_id"],
+            PrivateNote.agent_initials == identity["agent_initials"]
+        ).order_by(PrivateNote.created_at, PrivateNote.id).with_for_update()).all()
+        index = next((i for i, n in enumerate(notes) if n.id == note_id), None)
+        if index is None or notes[index].body != body:
+            raise HTTPException(409, "Note changed. Refresh and try again.")
+        note = notes[index]
+        if previous_id is not None:
+            prev = notes[index-1] if index else None
+            if not prev or prev.id != previous_id or prev.body != previous_body:
+                raise HTTPException(409, "Previous note changed. Refresh and try again.")
+            prev.body = prev.body.rstrip() + "\n\n" + body.lstrip()
+            prev.updated_at = datetime.now(timezone.utc)
+            session.delete(note)
+        else:
+            if not left or not right or not left.strip() or not right.strip() or left + right != body:
+                raise HTTPException(400, "Choose a point between two pieces of text.")
+            end = notes[index+1].created_at if index+1 < len(notes) else datetime.now(timezone.utc).replace(tzinfo=note.created_at.tzinfo)
+            stamp = note.created_at + (end - note.created_at)/2
+            note.body = left.strip()
+            note.updated_at = datetime.now(timezone.utc)
+            session.add(PrivateNote(company_id=note.company_id, agent_initials=note.agent_initials,
+                name=right.strip().splitlines()[0][:64], body=right.strip(), category=note.category,
+                category_type=note.category_type, subcategory=note.subcategory, created_at=stamp))
+        session.commit()
+        return {"ok": True}

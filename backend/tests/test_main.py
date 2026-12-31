@@ -512,3 +512,18 @@ def test_import_notepad_in_order_for_current_agent_only():
     saved = {n["id"]: n for n in client.get("/private-notes", headers=headers).json()}
     assert [saved[i]["body"] for i in ids] == ["Welcome", "1. Menu\n2. Transactions"]
     assert all(saved[i]["agent_initials"] == "SA" and saved[i]["company_id"] == 1 for i in ids)
+
+
+def test_reshape_notepad():
+    headers = get_agent_admin_headers()
+    ids = client.post("/private-notes/import-text", headers=headers, json=[
+        {"name":"A", "body":"Alpha"}, {"name":"B", "body":"Beta"}]).json()["ids"]
+    path = "/private-notes/reshape?note_id=%s&previous_id=%s" % (ids[1], ids[0])
+    data = {"body":"Beta", "previous_body":"Alpha"}
+    assert client.post(path, json=data).status_code == 401
+    assert client.post(path, headers=headers,json=data).status_code == 200
+    assert client.post(path, headers=headers,json=data).status_code == 409
+    path = "/private-notes/reshape?note_id=%s" % ids[0]
+    data = {"body":"Alpha\n\nBeta","left":"Alpha","right":"\n\nBeta"}
+    assert client.post(path, headers=headers,json=data).status_code == 200
+    assert {"Alpha","Beta"} <= {n["body"] for n in client.get("/private-notes",headers=headers).json()}
