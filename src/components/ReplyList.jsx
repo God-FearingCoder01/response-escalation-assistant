@@ -1,10 +1,21 @@
+import {ImportText,Notepad} from "./Notepad";
+import {downloadNotepad} from "../utils/notepad";
 import ReplyParts from "./ReplyParts";
 import { agentLabel } from "./ToolMenu";
 import { searchReplies } from "../utils/searchUtils";
 import { Fragment, useState } from "react";
 
-export default function ReplyList({ learning, replyStatus="ready", retryReplies, agent, onExtract, templates, favorites, notes = [], categories = [], onMove, createNote, updateNote, onPick, onStar, onTools, channel, setChannel }) {
+export default function ReplyList({ importTextNotes, notesLoading, learning, replyStatus="ready", retryReplies, agent, onExtract, templates, favorites, notes = [], categories = [], onMove, createNote, updateNote, onPick, onStar, onTools, channel, setChannel }) {
   const preference = "rea_favorites_" + JSON.stringify([agent?.company_id,agent?.agent_initials]);
+  const viewKey="notepad:"+preference;
+  const [plain,setPlain]=useState(()=>localStorage.getItem(viewKey)==="yes");
+  const [importing,setImporting]=useState(false);
+  const [notice,setNotice]=useState("");
+  function selectView(enabled){
+    setPlain(enabled);
+    localStorage.setItem(viewKey,enabled?"yes":"no");
+    setQuery("");setPreview(null);setNotice("");
+  }
   const [compact,setCompact] = useState(()=>localStorage.getItem(preference)!=="list");
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState(null);
@@ -136,6 +147,14 @@ export default function ReplyList({ learning, replyStatus="ready", retryReplies,
   }
 
   return <section className="reply-workspace mx-auto max-w-xl">
+    {importing && <ImportText notes={notes} loading={notesLoading} onImport={importTextNotes} onClose={ids=>{
+      setImporting(false);
+      if(ids){
+        selectView(true);
+        setNotice(ids.length+" notes imported into General.");
+        if(ids.length) sessionStorage.removeItem(viewKey);
+      }
+    }}/>}
     <header className="space-y-3 pb-3">
       <div className="flex items-center gap-2">
         <img src="/REA.png" alt="REA" className="w-8 h-8" />
@@ -178,6 +197,15 @@ export default function ReplyList({ learning, replyStatus="ready", retryReplies,
         <button disabled={busy || !draft.name.trim() || !draft.body.trim()} className="rounded-lg bg-[#4cd34c] text-black px-4 py-2 disabled:opacity-50">Save note</button>
         <button type="button" disabled={busy} className="p-2" onClick={()=>{setDraft(null);setError("");}}>Cancel</button>
       </form> : !sorting && <>
+      {personal && <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+        <div className="flex rounded-lg bg-[var(--field-bg)] p-1 mr-auto">
+          {["Categories","Notepad"].map((label,i)=><button key={label} aria-pressed={plain===!!i} onClick={()=>selectView(!!i)}
+            className="px-2 py-1.5 rounded-md aria-pressed:bg-[#4cd34c]/20 aria-pressed:text-[var(--section-arrow)]">{label}</button>)}
+        </div>
+        <button disabled={notesLoading} onClick={()=>setImporting(true)} title="Import a .txt file or paste notes" className="py-2">Import .txt</button>
+        <button disabled={notesLoading||!notes.length} onClick={()=>downloadNotepad(notes)} title="Download all notes as plain text" className="py-2 disabled:opacity-50">Export .txt</button>
+      </div>}
+      {personal && notice && <button role="status" onClick={()=>setNotice("")} className="text-xs text-[var(--section-arrow)]">{notice} ×</button>}
       <input type="search" aria-label={personal ? "Search sticky notes" : "Search all replies"} placeholder={personal ? "Search sticky notes" : "Search all replies"} value={query}
         onChange={e => {setQuery(e.target.value); setPreview(null);}}
         className="w-full rounded-xl border border-[var(--field-border)] bg-[var(--field-bg)] px-3 py-2.5 text-sm focus:outline-[#4cd34c]" />
@@ -189,11 +217,13 @@ export default function ReplyList({ learning, replyStatus="ready", retryReplies,
         </select>
       </div>
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-right text-[var(--text-muted)]">{globalThis.chrome?.runtime?.id ? "Click to insert · Shift-click to append" : "Click a reply to copy · Select + to choose parts"}</p>
+        <p className="text-xs text-right text-[var(--text-muted)]">{personal && plain ? (globalThis.chrome?.runtime?.id ? "Click a note to insert · Shift-click to append" : "Click a note to copy") : globalThis.chrome?.runtime?.id ? "Click to insert · Shift-click to append" : "Click a reply to copy · Select + to choose parts"}</p>
       </div>
       </>}
     </header>
-    {!draft && <div key={personal + term} className="max-h-[calc(100dvh-18rem)] overflow-y-auto">
+    {!draft && personal && plain && !importing && <Notepad notes={notes} query={query} loading={notesLoading}
+      onPick={onPick} onEdit={note=>setDraft({...note})} storageKey={viewKey}/>}
+    {!draft && !(personal && plain) && <div key={personal + term} className="max-h-[calc(100dvh-18rem)] overflow-y-auto">
       {!personal && !replies.length && replyStatus!=="ready" ?
         <div role="status" className="flex items-center gap-2 py-4 text-sm">
           {replyStatus==="loading" ? <><span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin"/>Loading your customer replies…</> :

@@ -1,5 +1,7 @@
+import {prepareNotes,splitText} from "../utils/notepad";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
+  importTextNotesApi,
   fetchPrivateNotesApi,
   createPrivateNoteApi,
   updatePrivateNoteApi,
@@ -317,10 +319,16 @@ export function usePrivateNotes({ currentAgent, showToast, refreshSuggestions })
     dismissPromptBanner,
     exportPrivateNotes,
     importPrivateNotes,
+    importTextNotes: async notes => {
+      setLoading(true);
+      try { return await importTextNotesApi(notes); }
+      finally { await refreshPrivateNotes(); }
+    },
   };
 }
 
 export function parseNotesFile(fileContent, fileName = "") {
+  if (fileName.toLowerCase().endsWith(".txt")) return prepareNotes(splitText(fileContent),[]).filter(row=>!row.duplicate).map(row=>row.note);
   const isCsv = fileName.toLowerCase().endsWith(".csv") || (!fileContent.trim().startsWith("[") && !fileContent.trim().startsWith("{"));
   if (!isCsv) {
     try {
