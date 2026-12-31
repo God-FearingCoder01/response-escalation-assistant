@@ -275,12 +275,12 @@ export default function SentenceSnippetSelector({
             >
               {replyChannel === "signed" ? (
                 <>
-                  <img src="/signed.png" alt="Signed" className="h-5 w-5 shrink-0 object-contain" />
+                  <Icon src="/signed.png" alt="Signed" className="h-5 w-5 shrink-0 object-contain" />
                   <span>Copy Message Text (Signed)</span>
                 </>
               ) : replyChannel === "unsigned" ? (
                 <>
-                  <img src="/unsigned.png" alt="Unsigned" className="h-5 w-5 shrink-0 object-contain" />
+                  <Icon src="/unsigned.png" alt="Unsigned" className="h-5 w-5 shrink-0 object-contain" />
                   <span>Copy Message Text (Unsigned)</span>
                 </>
               ) : (
@@ -338,7 +338,7 @@ export default function SentenceSnippetSelector({
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  <img src="/signed.png" alt="Signed" className="h-4 w-4 shrink-0 object-contain" />
+                  <Icon src="/signed.png" alt="Signed" className="h-4 w-4 shrink-0 object-contain" />
                   <div className="flex flex-col">
                     <span className="font-bold">Signed</span>
                     <span className="text-[10px] font-mono opacity-80">
@@ -362,7 +362,7 @@ export default function SentenceSnippetSelector({
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  <img src="/unsigned.png" alt="Unsigned" className="h-4 w-4 shrink-0 object-contain" />
+                  <Icon src="/unsigned.png" alt="Unsigned" className="h-4 w-4 shrink-0 object-contain" />
                   <div className="flex flex-col">
                     <span className="font-bold">Unsigned</span>
                     <span className="text-[10px] font-mono opacity-80">(Plain Text)</span>
@@ -380,7 +380,7 @@ export default function SentenceSnippetSelector({
             onClick={openSaveModal}
             className="w-full rounded-xl border border-[#4cd34c]/40 bg-[#4cd34c]/10 py-2.5 text-xs font-bold text-[#4cd34c] hover:bg-[#4cd34c] hover:text-[#071007] transition flex items-center justify-center gap-1.5"
           >
-            <Icon src="/save.png" fallback="💾" className="h-4 w-4" />
+            <Icon name="note" className="h-4 w-4" />
             <span>Save Selection as Sticky Note</span>
           </button>
         )}
@@ -396,7 +396,7 @@ export default function SentenceSnippetSelector({
           >
             <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: "var(--field-border)" }}>
               <div className="flex items-center gap-2">
-                <Icon src="/save.png" fallback="💾" className="h-6 w-6" />
+                <Icon name="note" className="h-6 w-6" />
                 <h3 className="font-bold text-base text-[var(--app-text)]">Save Selection as Snippet</h3>
               </div>
               <button
@@ -404,7 +404,7 @@ export default function SentenceSnippetSelector({
                 onClick={() => setShowSaveModal(false)}
                 className="text-xs font-bold text-[var(--text-muted)] hover:text-white"
               >
-                ✕
+                <Icon name="close" alt="Close" />
               </button>
             </div>
 

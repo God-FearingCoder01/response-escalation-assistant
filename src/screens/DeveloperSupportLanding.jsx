@@ -1,3 +1,4 @@
+import Icon from "../components/Icon";
 import { writeClipboard } from "../utils/clipboard";
 import { useState } from "react";
 import { createSupportRequestApi } from "../services/api";
@@ -119,7 +120,7 @@ Thank you!`
               style={{ borderColor: "var(--badge-border)", color: "var(--app-text)" }}
               title={`Switch to ${themeMode === "night" ? "Day" : "Night"} mode`}
             >
-              <img
+              <Icon
                 src={themeMode === "night" ? "/moon.png" : "/sun.png"}
                 alt={themeMode === "night" ? "Night Mode" : "Day Mode"}
                 className="h-4 w-4 shrink-0 object-contain"
@@ -165,7 +166,7 @@ Thank you!`
                     }}
                     className="flex items-center gap-2 rounded-2xl bg-[linear-gradient(135deg,#4cd34c_0%,#0f9b00_100%)] px-5 py-3 text-xs font-bold text-[#071007] shadow-lg hover:opacity-90 transition-all cursor-pointer"
                   >
-                    <img src="/email.png" alt="Email" className="h-4 w-4 shrink-0 object-contain" />
+                    <Icon src="/email.png" alt="Email" className="h-4 w-4 shrink-0 object-contain" />
                     <span>Contact support</span>
                   </button>
 
@@ -174,7 +175,7 @@ Thank you!`
                     className="flex items-center gap-2 rounded-2xl border px-4 py-3 text-xs font-semibold hover:bg-[var(--neutral-bg)] transition-colors cursor-pointer"
                     style={{ borderColor: "var(--panel-border)", color: "var(--app-text)" }}
                   >
-                    <img src={copied ? "/signed.png" : "/clipboard.png"} alt="Copy" className="h-4 w-4 shrink-0 object-contain" />
+                    <Icon name={copied ? "tick" : "clipboard"} alt="Copy" className="h-4 w-4 shrink-0 object-contain" />
                     <span>{copied ? "Email Copied!" : "Copy Email"}</span>
                   </button>
                 </div>
@@ -191,7 +192,7 @@ Thank you!`
                   <div className="flex flex-wrap justify-between gap-2 pb-2" style={{ borderColor: "var(--panel-border)" }}>
                     <span style={{ color: "var(--text-muted)" }}>Support Desk:</span>
                     <a href={mailtoLink} className="font-semibold text-[#4cd34c] hover:underline cursor-pointer flex items-center gap-1.5">
-                      <img src="/email.png" alt="Email" className="h-3.5 w-3.5 shrink-0 object-contain" />
+                      <Icon src="/email.png" alt="Email" className="h-3.5 w-3.5 shrink-0 object-contain" />
                       <span>{developerEmail}</span>
                     </a>
                   </div>
@@ -212,7 +213,7 @@ Thank you!`
               <div className="flex items-center justify-between border-b pb-4" style={{ borderColor: "var(--panel-border)" }}>
                 <div>
                   <h3 className="text-xl font-bold flex items-center gap-2">
-                    <img src="/email.png" alt="Email" className="h-5 w-5 shrink-0 object-contain" />
+                    <Icon src="/email.png" alt="Email" className="h-5 w-5 shrink-0 object-contain" />
                     <span>Contact support</span>
                   </h3>
                   <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
@@ -223,13 +224,13 @@ Thank you!`
                   onClick={() => setShowSupportModal(false)}
                   className="text-gray-400 hover:text-white text-xl font-bold p-1 cursor-pointer"
                 >
-                  ✕
+                  <Icon name="close" alt="Close" />
                 </button>
               </div>
 
               {submitSuccess ? (
                 <div className="p-6 rounded-2xl border bg-[#4cd34c]/10 border-[#4cd34c]/40 text-center space-y-4">
-                  <img src="/signed.png" alt="Success" className="h-12 w-12 mx-auto object-contain" />
+                  <Icon name="green_circle" alt="Success" className="h-12 w-12 mx-auto object-contain" />
                   <h4 className="text-lg font-bold text-[#4cd34c]">Support Request Submitted!</h4>
                   <p className="text-xs text-[var(--app-text)] leading-relaxed">
                     Your request for <strong>{orgName}</strong> has been logged into the developer support queue. Our support team will reach out to <strong>{contactEmail}</strong> shortly.
@@ -336,7 +337,7 @@ Thank you!`
                       className="text-xs text-[#4cd34c] hover:underline flex items-center gap-1"
                     >
                       <span>Or open in email app</span>
-                      <img src={themeMode === "night" ? "/out-light.png" : "/out.png"} alt="External" className="h-3 w-3 shrink-0 object-contain" />
+                      <Icon name="external" alt="External" className="h-3 w-3 shrink-0 object-contain" />
                     </a>
 
                     <div className="flex gap-2">
@@ -353,7 +354,7 @@ Thank you!`
                         disabled={isSubmitting}
                         className="px-5 py-2.5 rounded-xl bg-[linear-gradient(135deg,#4cd34c_0%,#0f9b00_100%)] text-[#071007] text-xs font-bold shadow hover:opacity-90 transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                       >
-                        <img src="/email.png" alt="Send" className="h-3.5 w-3.5 shrink-0 object-contain" />
+                        <Icon src="/email.png" alt="Send" className="h-3.5 w-3.5 shrink-0 object-contain" />
                         <span>{isSubmitting ? "Submitting..." : "Submit Support Request"}</span>
                       </button>
                     </div>

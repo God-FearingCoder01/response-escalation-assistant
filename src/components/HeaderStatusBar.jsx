@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import EmojiText from "./EmojiText";
 
 export default function HeaderStatusBar({
@@ -158,7 +159,7 @@ export default function HeaderStatusBar({
               className="ml-4 font-bold opacity-75 hover:opacity-100 transition"
               title="Dismiss error"
             >
-              ✕
+              <Icon name="close" alt="Close" />
             </button>
           )}
         </div>

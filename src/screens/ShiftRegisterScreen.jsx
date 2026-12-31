@@ -472,9 +472,9 @@ export default function ShiftRegisterScreen({
   const getShiftIcon = (name = "") => {
     const lower = name.toLowerCase();
     if (lower.includes("morning")) return <Icon src="/sun.png" fallback="☀️" className="h-4 w-4" />;
-    if (lower.includes("afternoon") || lower.includes("day")) return "🌆";
-    if (lower.includes("night") || lower.includes("graveyard")) return "🌙";
-    return "⏰";
+    if (lower.includes("afternoon") || lower.includes("day")) return <Icon name="sunset" />;
+    if (lower.includes("night") || lower.includes("graveyard")) return <Icon name="moon" />;
+    return <Icon name="clock" />;
   };
 
   // Metric Counts
@@ -762,7 +762,7 @@ export default function ShiftRegisterScreen({
                         {issue.status === "Ongoing" ? (
                           <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.3)]"><EmojiText text="🔴" /> Ongoing</span>
                         ) : (
-                          <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400">🟠 Monitoring</span>
+                          <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400">Monitoring</span>
                         )}
                         {issue.carry_forward && (
                           <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400">↪ Carried</span>
@@ -1191,7 +1191,7 @@ export default function ShiftRegisterScreen({
                 onClick={() => setTimelineModalIssue(null)}
                 className="p-2 rounded-xl text-lg font-bold hover:bg-white/10"
               >
-                ✕
+                <Icon name="close" alt="Close" />
               </button>
             </div>
 
@@ -1282,7 +1282,7 @@ export default function ShiftRegisterScreen({
                 <h3 className="text-lg font-black">EXPORT SHIFT ISSUES & REPORTING</h3>
                 <p className="text-xs text-[var(--text-muted)] font-medium">Select organizational reporting period & export format</p>
               </div>
-              <button onClick={() => setShowExportModal(false)} className="p-1 rounded-lg text-lg font-bold hover:bg-white/10">✕</button>
+              <button onClick={() => setShowExportModal(false)} className="p-1 rounded-lg text-lg font-bold hover:bg-white/10"><Icon name="close" alt="Close" /></button>
             </div>
 
             {/* Reporting Period Options */}
@@ -1406,7 +1406,7 @@ export default function ShiftRegisterScreen({
                   className={`p-3 rounded-2xl border text-center transition flex flex-col items-center justify-center gap-1 ${exportFormat === "csv" ? "bg-[#4cd34c]/20 border-[#4cd34c] text-[#4cd34c]" : "hover:border-[#4cd34c]"}`}
                   style={exportFormat !== "csv" ? { borderColor: "var(--field-border)", backgroundColor: "var(--field-bg)" } : {}}
                 >
-                  <span className="text-lg">🗃</span>
+                  <span className="text-lg"><Icon name="archive" /></span>
                   <span className="text-xs font-black">Raw CSV</span>
                   <span className="text-[9px] opacity-75 font-medium">Data Dump</span>
                 </button>
@@ -1438,7 +1438,7 @@ export default function ShiftRegisterScreen({
                 <h3 className="text-lg font-black">{editIssueId ? "Edit Shift Issue" : "Record New Shift Issue"}</h3>
                 <p className="text-xs text-[var(--text-muted)] font-medium">Enter details for operational visibility & handovers</p>
               </div>
-              <button onClick={() => setShowModal(false)} className="p-1 rounded-lg text-lg font-bold hover:bg-white/10">✕</button>
+              <button onClick={() => setShowModal(false)} className="p-1 rounded-lg text-lg font-bold hover:bg-white/10"><Icon name="close" alt="Close" /></button>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -1501,9 +1501,9 @@ export default function ShiftRegisterScreen({
                     className="w-full rounded-xl border p-2.5 text-xs font-bold focus:outline-none focus:border-[#4cd34c]"
                     style={{ borderColor: "var(--field-border)", backgroundColor: "var(--field-bg)", color: "var(--app-text)" }}
                   >
-                    <option value="Ongoing">🔴 Ongoing</option>
-                    <option value="Monitoring">🟠 Monitoring</option>
-                    <option value="Resolved">🟢 Resolved</option>
+                    <option value="Ongoing">Ongoing</option>
+                    <option value="Monitoring">Monitoring</option>
+                    <option value="Resolved">Resolved</option>
                   </select>
                 </div>
 

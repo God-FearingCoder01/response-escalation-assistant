@@ -28,7 +28,7 @@ export default function WebNavigation({company,agent,screen,navigate,theme,setTh
   return <div className="web-nav">
     <div className="web-brand"><img width="36" height="36" src="/REA.png" alt="REA"/>
       <strong>{company?.name}</strong>
-      <button className="web-menu" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?"Close ×":"Menu ☰"}</button>
+      <button className="web-menu" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?"Close":"Menu"}</button>
     </div>
     <div className="web-links" hidden={!open}>
       <nav aria-label="Workspace">{groups.map(([label,items])=><div key={label}>

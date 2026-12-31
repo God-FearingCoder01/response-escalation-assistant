@@ -225,7 +225,7 @@ it("separates preview from copying in the simple reply list", async () => {
   expect(copyText).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText("Greeting"));
   expect(copyText).toHaveBeenCalledWith("Hi", "Reply copied", 1);
-  fireEvent.click(screen.getByText(/Tools ☰/));
+  fireEvent.click(screen.getByRole("button", {name:"Tools"}));
   expect(onTools).toHaveBeenCalled();
 });
 

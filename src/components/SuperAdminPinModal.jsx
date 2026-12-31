@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import { useState } from "react";
 import {
   verifySuperAdminPinApi,
@@ -125,7 +126,7 @@ export default function SuperAdminPinModal({
         {/* Header */}
         <div className="space-y-2">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#4cd34c]/10 text-2xl border border-[#4cd34c]/30 text-[#4cd34c]">
-            🛡️
+            <Icon name="admin" className="h-7 w-7" />
           </div>
           <h2 className="text-2xl font-black" style={{ color: "var(--app-text)" }}>
             Super Admin Lock

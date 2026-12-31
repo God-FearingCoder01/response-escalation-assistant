@@ -146,7 +146,7 @@ export default function AskREAScreen({ askReaState, copyText, showToast, isAdmin
       <div className="flex items-start justify-between gap-3 rounded-3xl border p-4 shadow-xl backdrop-blur-xl" style={panelStyle}>
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#4cd34c_0%,#0f9b00_100%)] shadow-lg">
-            <img src="/sparkling.png" alt="" className="h-6 w-6 object-contain" />
+            <Icon src="/sparkling.png" alt="" className="h-6 w-6 object-contain" />
           </div>
           <div className="min-w-0">
             <h2 className="text-lg font-bold tracking-tight">Ask REA</h2>
@@ -486,7 +486,7 @@ export default function AskREAScreen({ askReaState, copyText, showToast, isAdmin
             className="flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition hover:bg-[var(--neutral-bg)] disabled:cursor-not-allowed disabled:opacity-40"
             style={{ borderColor: "var(--panel-border)" }}
           >
-            <img src="/upload_picture.png" alt="" className="h-4 w-4 object-contain" />
+            <Icon src="/upload_picture.png" alt="" className="h-4 w-4 object-contain" />
             Screenshot
           </button>
           <button

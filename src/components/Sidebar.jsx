@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import { useState, useEffect } from "react";
 
 export default function Sidebar({
@@ -59,7 +60,7 @@ export default function Sidebar({
             aria-label="Open Smart Extractor"
           >
             <span className="flex h-6 w-6 items-center justify-center shrink-0">
-              <img src="/search.png" alt="" className="h-5 w-5 object-contain" />
+              <Icon src="/search.png" alt="" className="h-5 w-5 object-contain" />
             </span>
             {isSidebarHovered ? (
               <span className="ml-3 font-semibold text-sm whitespace-nowrap">Smart Extractor</span>
@@ -79,7 +80,7 @@ export default function Sidebar({
             title="Tech Escalation"
           >
             <span className="flex h-6 w-6 items-center justify-center shrink-0">
-              <img src="/Lightning.png" alt="Tech Escalation" className="h-5 w-5 object-contain" />
+              <Icon src="/Lightning.png" alt="Tech Escalation" className="h-5 w-5 object-contain" />
             </span>
             {isSidebarHovered ? (
               <span className="ml-3 font-semibold text-sm whitespace-nowrap">
@@ -101,7 +102,7 @@ export default function Sidebar({
             title="Customer Reply"
           >
             <span className="flex h-6 w-6 items-center justify-center shrink-0">
-              <img src="/chat.png" alt="Customer Reply" className="h-5 w-5 object-contain" />
+              <Icon src="/chat.png" alt="Customer Reply" className="h-5 w-5 object-contain" />
             </span>
             {isSidebarHovered ? (
               <span className="ml-3 font-semibold text-sm whitespace-nowrap">
@@ -122,7 +123,7 @@ export default function Sidebar({
             }`}
             title="Quick Access & Favorites"
           >
-            <span className="flex h-6 w-6 items-center justify-center shrink-0"><img src="/star.png" alt="" className="h-5 w-5 object-contain" /></span>
+            <span className="flex h-6 w-6 items-center justify-center shrink-0"><Icon src="/star.png" alt="" className="h-5 w-5 object-contain" /></span>
             {isSidebarHovered ? (
               <span className="ml-3 font-semibold text-sm whitespace-nowrap">
                 Favorites & Recents
@@ -143,7 +144,7 @@ export default function Sidebar({
             title="Translator (EN ⇄ SN)"
           >
             <span className="flex h-6 w-6 items-center justify-center shrink-0">
-              <img src="/globe.png" alt="Translator" className="h-5 w-5 object-contain" />
+              <Icon src="/globe.png" alt="Translator" className="h-5 w-5 object-contain" />
             </span>
             {isSidebarHovered ? (
               <span className="ml-3 font-semibold text-sm whitespace-nowrap">
@@ -166,7 +167,7 @@ export default function Sidebar({
             aria-label="Open Ask REA"
           >
             <span className="flex h-6 w-6 items-center justify-center shrink-0">
-              <img src="/sparkling.png" alt="" className="h-5 w-5 object-contain" />
+              <Icon src="/sparkling.png" alt="" className="h-5 w-5 object-contain" />
             </span>
             {isSidebarHovered ? (
               <span className="ml-3 font-semibold text-sm whitespace-nowrap">
@@ -188,7 +189,7 @@ export default function Sidebar({
             title="Shift Issue Register (SIR)"
           >
             <span className="flex h-6 w-6 items-center justify-center shrink-0">
-              <img src="/clipboard.png" alt="Shift Register" className="h-5 w-5 object-contain" />
+              <Icon src="/clipboard.png" alt="Shift Register" className="h-5 w-5 object-contain" />
             </span>
             {isSidebarHovered ? (
               <span className="ml-3 font-semibold text-sm whitespace-nowrap">
@@ -209,7 +210,7 @@ export default function Sidebar({
             }`}
             title="Template Suggestions Hub"
           >
-            <span className="flex h-6 w-6 items-center justify-center shrink-0"><img src="/bulb.png" alt="" className="h-5 w-5 object-contain" /></span>
+            <span className="flex h-6 w-6 items-center justify-center shrink-0"><Icon src="/bulb.png" alt="" className="h-5 w-5 object-contain" /></span>
             {isSidebarHovered ? (
               <span className="ml-3 font-semibold text-sm whitespace-nowrap">
                 Suggestions Hub
@@ -229,7 +230,7 @@ export default function Sidebar({
             }`}
             title="My Monthly Timetable"
           >
-            <span className="flex h-6 w-6 items-center justify-center shrink-0"><img src="/calendar.png" alt="" className="h-5 w-5 object-contain" /></span>
+            <span className="flex h-6 w-6 items-center justify-center shrink-0"><Icon src="/calendar.png" alt="" className="h-5 w-5 object-contain" /></span>
             {isSidebarHovered ? <span className="ml-3 font-semibold text-sm whitespace-nowrap">My Timetable</span> : null}
           </button>
 
@@ -247,7 +248,7 @@ export default function Sidebar({
               title="System Admin"
             >
               <span className="flex h-6 w-6 items-center justify-center shrink-0">
-                <img src="/admin.png" alt="System Admin" className="h-5 w-5 object-contain" />
+                <Icon src="/admin.png" alt="System Admin" className="h-5 w-5 object-contain" />
               </span>
               {isSidebarHovered ? (
                 <span className="ml-3 font-semibold text-sm whitespace-nowrap">
@@ -271,7 +272,7 @@ export default function Sidebar({
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border text-sm"
             style={{ borderColor: "var(--badge-border)" }}
           >
-            <img
+            <Icon
               src={themeMode === "night" ? "/moon.png" : "/sun.png"}
               alt={themeMode === "night" ? "Night Mode" : "Day Mode"}
               className="h-4 w-4 shrink-0 object-contain"
@@ -309,7 +310,7 @@ export default function Sidebar({
                 }}
                 className="text-[11px] text-[#4cd34c] hover:underline flex items-center gap-1 mt-0.5 font-medium"
               >
-                <img src={themeMode === "night" ? "/out-light.png" : "/out.png"} alt="Sign Out" className="h-3.5 w-3.5 object-contain shrink-0" />
+                <Icon src={themeMode === "night" ? "/out-light.png" : "/out.png"} alt="Sign Out" className="h-3.5 w-3.5 object-contain shrink-0" />
                 Sign Out / Switch
               </button>
             </div>

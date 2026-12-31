@@ -568,7 +568,7 @@ export default function AdminDashboard({
               style={{ borderColor: "var(--badge-border)", color: "var(--neutral-text)", backgroundColor: "var(--neutral-bg)" }}
               title="Remove duplicate templates"
             >
-              Clean Duplicates 🧹
+              Clean Duplicates
             </button>
             <input
               ref={fileRef}
@@ -642,7 +642,7 @@ export default function AdminDashboard({
                     className="px-2.5 py-1 rounded-xl text-xs font-bold text-[#4cd34c] bg-[#4cd34c]/10 border border-[#4cd34c]/30 hover:bg-[#4cd34c]/20 transition flex items-center gap-1.5"
                     title="Insert global reusable information (e.g. {live_chat})"
                   >
-                    <span>📌 Insert Reusable Information</span>
+                    <span>Insert Reusable Information</span>
                   </button>
                 </div>
                 <textarea
@@ -665,7 +665,7 @@ export default function AdminDashboard({
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: "var(--field-border)" }}>
                     <div>
                       <h5 className="text-xs uppercase font-bold text-[#4cd34c] flex items-center gap-1.5">
-                        <span>⚙️ Configure Parameter Controls, Auto-Fill & Silent Parameters</span>
+                        <span>Configure Parameter Controls, Auto-Fill & Silent Parameters</span>
                         <span className="text-[10px] font-medium text-[var(--text-muted)] lowercase font-mono">
                           ({allConfigurablePlaceholders.length} parameters configured)
                         </span>
@@ -678,7 +678,7 @@ export default function AdminDashboard({
                     {/* Add Custom / Silent Parameter Bar */}
                     <div className="flex items-center gap-2 bg-[var(--app-bg)] p-1.5 rounded-xl border" style={{ borderColor: "var(--field-border)" }}>
                       <span className="text-[11px] font-bold text-amber-400">
-                        🤫 Add Silent Required Parameter:
+                        Add Silent Required Parameter:
                       </span>
                       <input
                         type="text"
@@ -723,7 +723,7 @@ export default function AdminDashboard({
                               </span>
                               {cfg.is_silent && (
                                 <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                                  🤫 Silent
+                                  Silent
                                 </span>
                               )}
                               {!isBodyPlaceholder && (
@@ -788,7 +788,7 @@ export default function AdminDashboard({
                                 <option value="date_year">System Year (YYYY)</option>
                                 <option value="date_time">System Time (HH:mm)</option>
                                 {(cfg.control_type === "text" || !cfg.control_type) && (
-                                  <option value="formatted_date">📅 Format Extracted Date (Custom Format)</option>
+                                  <option value="formatted_date">Format Extracted Date (Custom Format)</option>
                                 )}
                                 <option value="custom">Custom Default Value</option>
                               </select>
@@ -802,9 +802,9 @@ export default function AdminDashboard({
                                 className="w-full rounded-lg border p-1.5 text-xs font-semibold focus:outline-none focus:border-[#4cd34c]"
                                 style={{ borderColor: "var(--field-border)", backgroundColor: "var(--app-bg)", color: "var(--app-text)" }}
                               >
-                                <option value="show">👁️ Always Visible (Show input)</option>
-                                <option value="hide_if_autofilled">🙈 Hide if Auto-Filled (Clean UI)</option>
-                                <option value="always_hidden">🚫 Always Hidden (Silent value)</option>
+                                <option value="show">Always Visible (Show input)</option>
+                                <option value="hide_if_autofilled">Hide if Auto-Filled (Clean UI)</option>
+                                <option value="always_hidden">Always Hidden (Silent value)</option>
                               </select>
                             </div>
                           </div>
@@ -879,7 +879,7 @@ export default function AdminDashboard({
                           {ph.startsWith(":") && (
                             <div className="rounded-xl border p-2.5 text-xs bg-[#4cd34c]/10 border-[#4cd34c]/30 text-[#4cd34c] font-semibold space-y-1">
                               <div className="flex items-center gap-1.5 font-bold">
-                                <span>⚡ Mapped Target Placeholder: {ph}</span>
+                                <span>Mapped Target Placeholder: {ph}</span>
                               </div>
                               <p className="text-[11px] opacity-90 font-normal">
                                 This placeholder is automatically populated at runtime based on the Company Admin predefined mapping for the trigger placeholder. Support agents will not be required to enter this value manually.
@@ -907,7 +907,7 @@ export default function AdminDashboard({
                                 {ph.endsWith("?") || (Boolean(cfg.mapped_target) && cfg.mapped_target.trim() !== "") ? (
                                 <div>
                                   <label className="text-[10px] block mb-1 font-bold text-[#4cd34c] flex justify-between">
-                                    <span>1-to-M Conditional Value Pairings (Trigger ➔ Mapped Target) *</span>
+                                    <span>1-to-M Conditional Value Pairings (Trigger → Mapped Target) *</span>
                                     <span className="text-[9px] opacity-80 text-[var(--text-muted)] font-normal">Format: Trigger {"=>"} Value OR Options List OR '' (Silenced)</span>
                                   </label>
                                   <textarea
@@ -960,7 +960,7 @@ export default function AdminDashboard({
                                   />
                                   {cfg.mapping && Object.keys(cfg.mapping).length > 0 ? (
                                     <div className="text-[10px] text-[#4cd34c] font-semibold mt-1">
-                                      <EmojiText text="✓" /> {Object.keys(cfg.mapping).length} conditional pair(s) configured ({Object.entries(cfg.mapping).map(([k,v])=>`${k}➔"${v}"`).slice(0, 3).join(", ")}{Object.keys(cfg.mapping).length > 3 ? "..." : ""})
+                                      <EmojiText text="✓" /> {Object.keys(cfg.mapping).length} conditional pair(s) configured ({Object.entries(cfg.mapping).map(([k,v])=>`${k}→"${v}"`).slice(0, 3).join(", ")}{Object.keys(cfg.mapping).length > 3 ? "..." : ""})
                                     </div>
                                   ) : null}
                                 </div>
@@ -1032,7 +1032,7 @@ export default function AdminDashboard({
                   className="px-4 py-2 rounded-xl border text-sm font-medium transition hover:bg-[#b83838]/10 hover:border-[#b83838]/40 hover:text-[#ff6b6b] flex items-center gap-1.5"
                   style={{ borderColor: "var(--badge-border)", color: "var(--neutral-text)", backgroundColor: "var(--neutral-bg)" }}
                 >
-                  <img src="/refresh.png" alt="Reset" className="h-3.5 w-3.5 object-contain shrink-0" />
+                  <Icon src="/refresh.png" alt="Reset" className="h-3.5 w-3.5 object-contain shrink-0" />
                   Reset Form
                 </button>
               ) : null}
@@ -1054,7 +1054,7 @@ export default function AdminDashboard({
               type="text"
               value={adminTemplateSearch}
               onChange={(e) => setAdminTemplateSearch(e.target.value)}
-              placeholder="🔍 Search all templates by name, category, subcategory, or text..."
+              placeholder="Search all templates by name, category, subcategory, or text..."
               className="w-full rounded-xl border p-2.5 pr-10 text-xs font-medium outline-none transition focus:ring-2 focus:ring-[#4cd34c]"
               style={{ borderColor: "var(--field-border)", backgroundColor: "var(--panel-bg)", color: "var(--app-text)" }}
             />
@@ -1066,7 +1066,7 @@ export default function AdminDashboard({
                 style={{ color: "var(--text-muted)" }}
                 title="Clear template search"
               >
-                ✕
+                <Icon name="close" alt="Close" />
               </button>
             )}
           </div>
@@ -1181,9 +1181,9 @@ export default function AdminDashboard({
                   <div className="flex items-center gap-3">
                     <div className="flex h-7 w-7 shrink-0 items-center justify-center">
                       {catGroup.categoryType === "tech_escalation" ? (
-                        <img src="/Lightning.png" alt="Tech Escalation" className="h-5 w-5 object-contain" />
+                        <Icon src="/Lightning.png" alt="Tech Escalation" className="h-5 w-5 object-contain" />
                       ) : (
-                        <img src="/chat.png" alt="Customer Reply" className="h-5 w-5 object-contain" />
+                        <Icon src="/chat.png" alt="Customer Reply" className="h-5 w-5 object-contain" />
                       )}
                     </div>
                     <div>
@@ -1417,7 +1417,7 @@ export default function AdminDashboard({
                 className="px-4 py-2 rounded-xl border text-sm font-medium transition hover:bg-[#b83838]/10 hover:border-[#b83838]/40 hover:text-[#ff6b6b] flex items-center gap-1.5"
                 style={{ borderColor: "var(--badge-border)", color: "var(--neutral-text)", backgroundColor: "var(--neutral-bg)" }}
               >
-                <img src="/refresh.png" alt="Reset" className="h-3.5 w-3.5 object-contain shrink-0" />
+                <Icon src="/refresh.png" alt="Reset" className="h-3.5 w-3.5 object-contain shrink-0" />
                 Reset Form
               </button>
             ) : null}
@@ -1511,7 +1511,7 @@ export default function AdminDashboard({
                     className="px-2.5 py-1.5 rounded-xl border text-xs font-semibold opacity-50 cursor-not-allowed text-[#4cd34c] border-[#4cd34c]/30 bg-[#4cd34c]/10"
                     title="System Admin profile cannot be deactivated or deleted"
                   >
-                    Protected 🛡️
+                    Protected
                   </button>
                 ) : (
                   <>
@@ -1559,7 +1559,7 @@ export default function AdminDashboard({
             </p>
           </div>
           <span className="text-xs uppercase font-bold text-[#f1c84b] bg-[#f1c84b]/10 border border-[#f1c84b]/30 px-3 py-1 rounded-full flex items-center gap-1.5">
-            <img src="/lock.png" alt="Lock" className="h-3.5 w-3.5 shrink-0 object-contain" />
+            <Icon src="/lock.png" alt="Lock" className="h-3.5 w-3.5 shrink-0 object-contain" />
             PIN Protection Active
           </span>
         </div>
@@ -1613,7 +1613,7 @@ export default function AdminDashboard({
                 className="ml-2 font-bold opacity-70 hover:opacity-100 transition"
                 title="Dismiss message"
               >
-                ✕
+                <Icon name="close" alt="Close" />
               </button>
             </div>
           ) : null}
@@ -1630,7 +1630,7 @@ export default function AdminDashboard({
                 className="ml-2 font-bold opacity-70 hover:opacity-100 transition"
                 title="Dismiss error"
               >
-                ✕
+                <Icon name="close" alt="Close" />
               </button>
             </div>
           ) : null}
@@ -1652,7 +1652,7 @@ export default function AdminDashboard({
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-lg font-bold flex items-center gap-2" style={{ color: "var(--app-text)" }}>
-              <img src="/globe.png" alt="Globe" className="h-5 w-5 shrink-0 object-contain" />
+              <Icon src="/globe.png" alt="Globe" className="h-5 w-5 shrink-0 object-contain" />
               Support phrases
             </h3>
             <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
@@ -1665,7 +1665,7 @@ export default function AdminDashboard({
             className="px-3 py-1.5 rounded-xl border text-xs font-semibold hover:opacity-90 flex items-center gap-1.5 transition"
             style={{ borderColor: "var(--badge-border)", color: "var(--neutral-text)", backgroundColor: "var(--neutral-bg)" }}
           >
-            <img src="/refresh.png" alt="Refresh" className="h-3.5 w-3.5 object-contain shrink-0" />
+            <Icon src="/refresh.png" alt="Refresh" className="h-3.5 w-3.5 object-contain shrink-0" />
             Reset Default Presets
           </button>
         </div>
@@ -1769,14 +1769,14 @@ export default function AdminDashboard({
                     {preset.label}
                   </span>
                   <p className="text-xs font-semibold" style={{ color: "var(--app-text)" }}>
-                    🇬🇧 <span className="opacity-90">{preset.en}</span>
+                    EN <span className="opacity-90">{preset.en}</span>
                   </p>
                   <p className="text-xs font-semibold text-[#4cd34c]">
-                    🇿🇼 (SN) <span>{preset.sn}</span>
+                    SN <span>{preset.sn}</span>
                   </p>
                   {preset.nd && (
                     <p className="text-xs font-semibold text-[#4cd34c]">
-                      🇿🇼 (ND) <span>{preset.nd}</span>
+                      ND <span>{preset.nd}</span>
                     </p>
                   )}
                 </div>
@@ -1812,7 +1812,7 @@ export default function AdminDashboard({
       >
         <div className="border-b pb-4" style={{ borderColor: "var(--panel-border)" }}>
           <h3 className="text-lg font-bold flex items-center gap-2.5" style={{ color: "var(--app-text)" }}>
-            <img src="/clipboard.png" alt="Register" className="h-6 w-6 shrink-0 object-contain" />
+            <Icon src="/clipboard.png" alt="Register" className="h-6 w-6 shrink-0 object-contain" />
             Shift settings
           </h3>
           <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
@@ -1930,7 +1930,7 @@ export default function AdminDashboard({
                     </span>
                   </div>
                   <p className="text-xs mt-1 font-mono font-medium" style={{ color: "var(--text-muted)" }}>
-                    ⏰ {s.start_time} ➔ {s.end_time}
+                    {s.start_time} → {s.end_time}
                   </p>
                 </div>
 
@@ -1996,7 +1996,7 @@ export default function AdminDashboard({
                   className="ml-1 text-xs font-bold text-[#ff6b6b] hover:opacity-100 opacity-70"
                   title="Remove target"
                 >
-                  ✕
+                  <Icon name="close" alt="Close" />
                 </button>
               </div>
             ))}
@@ -2096,7 +2096,7 @@ export default function AdminDashboard({
                       onClick={() => handleViewUsage(v)}
                       className="text-xs font-semibold text-[#4cd34c] hover:underline flex items-center gap-1"
                     >
-                      <span>🔗</span>
+                      <span><Icon name="link" /></span>
                       <span>View Template Usage</span>
                     </button>
 
@@ -2140,7 +2140,7 @@ export default function AdminDashboard({
         <div className="pt-6 border-t space-y-4" style={{ borderColor: "var(--field-border)" }}>
           <div>
             <h4 className="text-sm font-bold text-[#4cd34c] flex items-center gap-2">
-              <img src="/refresh.png" alt="" className="h-4 w-4 shrink-0 object-contain" />
+              <Icon src="/refresh.png" alt="" className="h-4 w-4 shrink-0 object-contain" />
               <span>Convert Existing Information (Template Migration Tool)</span>
             </h4>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
@@ -2163,7 +2163,7 @@ export default function AdminDashboard({
               disabled={isSearchingMigration || !migrationSearchText.trim()}
               className="px-5 py-2.5 rounded-xl bg-[linear-gradient(135deg,#4cd34c_0%,#0f9b00_100%)] text-[#071007] text-xs font-bold shadow-md transition disabled:opacity-50 whitespace-nowrap"
             >
-              <EmojiText text={isSearchingMigration ? "Searching..." : "🔍 Search Templates"} />
+              <EmojiText text={isSearchingMigration ? "Searching..." : "Search Templates"} />
             </button>
             {(migrationSearchText || migrationSearchResults) ? (
               <button
@@ -2173,7 +2173,7 @@ export default function AdminDashboard({
                 style={{ borderColor: "var(--badge-border)", color: "var(--neutral-text)", backgroundColor: "var(--neutral-bg)" }}
                 title="Clear the search, results and replacement"
               >
-                <img src="/refresh.png" alt="" className="h-3.5 w-3.5 object-contain shrink-0" />
+                <Icon src="/refresh.png" alt="" className="h-3.5 w-3.5 object-contain shrink-0" />
                 Reset
               </button>
             ) : null}
@@ -2286,7 +2286,7 @@ export default function AdminDashboard({
                       disabled={selectedTemplateIdsForMigration.length === 0 || !migrationReplaceText.trim()}
                       className="px-5 py-2.5 rounded-xl bg-[#4cd34c]/20 hover:bg-[#4cd34c]/30 text-[#4cd34c] border border-[#4cd34c]/40 font-bold text-xs transition disabled:opacity-50 whitespace-nowrap"
                     >
-                      👁️ Preview Changes ({selectedTemplateIdsForMigration.length})
+                      Preview Changes ({selectedTemplateIdsForMigration.length})
                     </button>
                   </div>
                 </div>
@@ -2316,7 +2316,7 @@ export default function AdminDashboard({
                 {editVarId ? "Edit Reusable Information" : "Create Reusable Information"}
               </h3>
               <button onClick={() => setShowVarModal(false)} className="text-xs text-[var(--text-muted)] hover:text-white">
-                ✕
+                <Icon name="close" alt="Close" />
               </button>
             </div>
 
@@ -2473,7 +2473,7 @@ export default function AdminDashboard({
                 </p>
               </div>
               <button onClick={() => setShowUsageModal(false)} className="text-xs text-[var(--text-muted)] hover:text-white">
-                ✕
+                <Icon name="close" alt="Close" />
               </button>
             </div>
 
@@ -2521,14 +2521,14 @@ export default function AdminDashboard({
             <div className="flex items-center justify-between p-5 border-b shrink-0" style={{ borderColor: "var(--field-border)" }}>
               <div>
                 <h3 className="text-base font-bold text-[#4cd34c]">
-                  👁️ Preview Migration Transformations ({migrationPreviews.length})
+                  Preview Migration Transformations ({migrationPreviews.length})
                 </h3>
                 <p className="text-xs text-[var(--text-muted)]">
                   Review BEFORE vs AFTER text for each selected template before applying.
                 </p>
               </div>
               <button onClick={() => setShowMigrationPreviewModal(false)} className="text-xs text-[var(--text-muted)] hover:text-[#4cd34c]">
-                ✕
+                <Icon name="close" alt="Close" />
               </button>
             </div>
 
@@ -2587,7 +2587,7 @@ export default function AdminDashboard({
                 Insert Reusable Information
               </h3>
               <button onClick={() => setShowVarPickerModal(false)} className="text-xs text-[var(--text-muted)] hover:text-white">
-                ✕
+                <Icon name="close" alt="Close" />
               </button>
             </div>
 

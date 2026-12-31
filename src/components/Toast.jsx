@@ -1,4 +1,5 @@
-import EmojiText from "./EmojiText";
+import Icon from "./Icon";
+import {EMOJI_ICONS, PATTERN} from "./EmojiText";
 
 export default function Toast({ toast, onClose }) {
   if (!toast?.show) return null;
@@ -14,20 +15,10 @@ export default function Toast({ toast, onClose }) {
           color: "var(--app-text)",
         }}
       >
-        {toast.icon ? (
-          <img
-            src={toast.icon}
-            alt=""
-            className="h-5 w-5 shrink-0 object-contain"
-            onError={(event) => {
-              event.currentTarget.style.display = "none"; // missing image: show nothing, not a broken icon
-            }}
-          />
-        ) : (
-          <span className="flex h-3 w-3 rounded-full bg-[#4cd34c] animate-ping" />
-        )}
+        <Icon src={toast.icon} name={toast.type==="error" ? "error" : toast.type==="warning" ? "warning" :
+          toast.type==="success" ? "green_circle" : toast.icon ? undefined : "info"} className="h-5 w-5" />
         <span className="text-sm font-semibold">
-          <EmojiText text={toast.message} />
+          {String(toast.message).split(PATTERN).filter(part=>!EMOJI_ICONS[part]).join("").trim()}
         </span>
         {toast.undo && <button className="font-bold text-sm underline p-2" onClick={e=>{
           e.stopPropagation();
@@ -44,7 +35,7 @@ export default function Toast({ toast, onClose }) {
             className="ml-2 text-xs font-bold opacity-60 hover:opacity-100 transition"
             title="Dismiss notification"
           >
-            ✕
+            <Icon name="close" alt="Close" />
           </button>
         )}
       </div>

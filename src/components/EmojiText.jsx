@@ -1,7 +1,13 @@
 import Icon from "./Icon";
 
-// Emojis that have an image icon in /public. Anything not listed stays as an emoji.
+// Map legacy message markers to the shared outline icons.
 export const EMOJI_ICONS = {
+  "❌": "/error.png",
+  "✗": "/error.png",
+  "🎉": "/green_circle.png",
+  "🛡️": "/admin.png",
+  "📝": "/edit.png",
+  "⚡": "/Lightning.png",
   "📋": "/clipboard.png",
   "💾": "/save.png",
   "💡": "/bulb.png",
@@ -38,10 +44,9 @@ export const EMOJI_ICONS = {
   "⏯️": "/pause.png",
 };
 
-const PATTERN = new RegExp(`(${Object.keys(EMOJI_ICONS).sort((a, b) => b.length - a.length).join("|")})`, "g");
+export const PATTERN = new RegExp(`(${Object.keys(EMOJI_ICONS).sort((a, b) => b.length - a.length).join("|")})`, "g");
 
-// Renders a string, swapping the emojis above for their image icons. Used for messages
-// (such as toasts) that are built as plain text.
+
 export default function EmojiText({ text = "", iconClassName = "h-4 w-4" }) {
   const parts = String(text).split(PATTERN);
   return parts.map((part, index) =>

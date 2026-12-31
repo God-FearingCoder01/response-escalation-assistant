@@ -152,7 +152,7 @@ export default function ExtractableFieldEditor({
             onChange={(e) => updatePlaceholderConfig(ph, { is_silent: e.target.checked })}
             className="accent-amber-400 h-4 w-4 rounded"
           />
-          <span>🤫 Silent Parameter ({`{${ph}}`})</span>
+          <span>Silent Parameter ({`{${ph}}`})</span>
         </label>
 
         <label className="flex items-center gap-2 text-xs font-bold text-[#4cd34c] cursor-pointer">
@@ -162,7 +162,7 @@ export default function ExtractableFieldEditor({
             onChange={(e) => handleToggleExtractable(e.target.checked)}
             className="accent-[#4cd34c] h-4 w-4 rounded"
           />
-          <span>☑ Make this field extractable</span>
+          <span>Make this field extractable</span>
         </label>
       </div>
 
@@ -431,9 +431,9 @@ export default function ExtractableFieldEditor({
                   {testResults.results.map((res) => (
                     <div key={res.index} className="flex items-center justify-between border-t pt-1 font-mono text-[11px]" style={{ borderColor: "var(--field-border)" }}>
                       <span>Extraction #{res.index}: <strong className="text-[var(--app-text)]">{res.rawExtracted}</strong></span>
-                      <span>➔</span>
+                      <span>→</span>
                       <span>Transform: <strong className="text-[var(--app-text)]">{res.transformed}</strong></span>
-                      <span>➔</span>
+                      <span>→</span>
                       <span className="text-[#4cd34c] font-bold">Target: {`{${res.target_field}}`}</span>
                     </div>
                   ))}
@@ -453,7 +453,7 @@ export default function ExtractableFieldEditor({
                 <div>Pattern: <code className="text-[#4cd34c] bg-black/30 px-1.5 py-0.5 rounded">{pattern}</code></div>
                 {(extractionConfig.extractions || []).map((ext, idx) => (
                   <div key={idx} className="text-[11px] text-[var(--text-muted)] pl-2 border-l-2 border-[#4cd34c]">
-                    Extraction {idx + 1}: <strong className="text-[var(--app-text)]">{ext.sample_val}</strong> ➔ Target: <strong className="text-[#4cd34c]">{`{${ext.target_field}}`}</strong> ({ext.transform_type === "none" ? "Raw" : ext.transform_type})
+                    Extraction {idx + 1}: <strong className="text-[var(--app-text)]">{ext.sample_val}</strong> → Target: <strong className="text-[#4cd34c]">{`{${ext.target_field}}`}</strong> ({ext.transform_type === "none" ? "Raw" : ext.transform_type})
                   </div>
                 ))}
               </div>

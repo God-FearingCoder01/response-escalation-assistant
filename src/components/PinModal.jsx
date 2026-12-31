@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 export default function PinModal({
   agent, showPinModal,
   setShowPinModal,
@@ -34,7 +35,7 @@ export default function PinModal({
       >
         <div className="text-center space-y-2 mb-5">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#32324a_0%,#11111e_100%)] border shadow-lg" style={{ borderColor: "var(--badge-border)" }}>
-            <img src="/lock.png" alt="Security Lock" className="h-8 w-8 object-contain" />
+            <Icon src="/lock.png" alt="Security Lock" className="h-8 w-8 object-contain" />
           </div>
           <h3 className="text-xl font-extrabold" style={{ color: "var(--app-text)" }}>
             {agent?.agent_name || "Agent sign-in"}

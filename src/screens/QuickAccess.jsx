@@ -646,7 +646,7 @@ export default function QuickAccess({
                 }}
                 className="px-3 py-1.5 rounded-xl bg-[#4cd34c] text-black font-bold text-xs shadow-sm hover:opacity-90 transition flex items-center gap-1 shrink-0 cursor-pointer"
               >
-                {showCreateNote ? "✕ Close Form" : "+ Add Sticky Note"}
+                {showCreateNote ? "Close Form" : "+ Add Sticky Note"}
               </button>
             </div>
           )}
@@ -717,7 +717,7 @@ export default function QuickAccess({
                 }}
                 className="text-[var(--text-muted)] hover:text-[var(--app-text)] text-xs font-bold cursor-pointer"
               >
-                ✕ Close
+                Close
               </button>
             </div>
             <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
@@ -923,7 +923,7 @@ export default function QuickAccess({
             style={{ borderColor: quickTab === "most_used" ? "#4cd34c" : "var(--field-border)" }}
           >
             <span className="flex items-center gap-1 truncate">
-              <img src="/fire.png" alt="Most Used" className="h-3.5 w-3.5 shrink-0 object-contain" />
+              <Icon src="/fire.png" alt="Most Used" className="h-3.5 w-3.5 shrink-0 object-contain" />
               Most Used
             </span>
             <span className="text-[10px] rounded-full px-1.5 py-0.2 bg-[#4cd34c]/20 font-bold">{mostList.length}</span>
@@ -940,7 +940,7 @@ export default function QuickAccess({
             style={{ borderColor: quickTab === "recently_used" ? "#4cd34c" : "var(--field-border)" }}
           >
             <span className="flex items-center gap-1 truncate">
-              <img src="/clock.png" alt="Recents" className="h-3.5 w-3.5 shrink-0 object-contain" />
+              <Icon src="/clock.png" alt="Recents" className="h-3.5 w-3.5 shrink-0 object-contain" />
               Recents
             </span>
             <span className="text-[10px] rounded-full px-1.5 py-0.2 bg-[#4cd34c]/20 font-bold">{recList.length}</span>
@@ -1034,7 +1034,7 @@ export default function QuickAccess({
                           className="text-[10px] p-1 text-[var(--text-muted)] hover:text-red-400 transition cursor-pointer"
                           title={`Remove category "${cat}"`}
                         >
-                          ✕
+                          <Icon name="close" alt="Close" />
                         </button>
                       )}
                     </div>
@@ -1061,8 +1061,8 @@ export default function QuickAccess({
             onChange={(e) => setNoteSearchQuery(e.target.value)}
             placeholder={
               quickTab === "private_notes"
-                ? "🔍 Search Sticky Notes by title or content..."
-                : "🔍 Search templates by title or content..."
+                ? "Search Sticky Notes by title or content..."
+                : "Search templates by title or content..."
             }
             className="w-full rounded-xl border px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#4cd34c] transition pr-8"
             style={{
@@ -1078,7 +1078,7 @@ export default function QuickAccess({
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold opacity-60 hover:opacity-100 transition"
               title="Clear search query"
             >
-              ✕
+              <Icon name="close" alt="Close" />
             </button>
           )}
         </div>
@@ -1188,7 +1188,7 @@ export default function QuickAccess({
                         {favIds.includes(t.id) ? (
                           <Icon src="/favorites.png" fallback="⭐" className="h-5 w-5" />
                         ) : (
-                          <Icon src="/favorites.png" fallback="☆" className="h-5 w-5 opacity-40 grayscale" />
+                          <Icon src="/favorites.png" fallback="☆" className="h-5 w-5" />
                         )}
                       </button>
                     </div>
@@ -1385,7 +1385,7 @@ export default function QuickAccess({
                       {favIds.includes(t.id) ? (
                           <Icon src="/favorites.png" fallback="⭐" className="h-5 w-5" />
                         ) : (
-                          <Icon src="/favorites.png" fallback="☆" className="h-5 w-5 opacity-40 grayscale" />
+                          <Icon src="/favorites.png" fallback="☆" className="h-5 w-5" />
                         )}
                     </button>
                   </div>
@@ -1457,7 +1457,7 @@ export default function QuickAccess({
                       onClick={() => setParamForm({ templateId: activeTemplate.id, showHidden: true })}
                       className="text-xs font-semibold text-[#4cd34c] bg-[#4cd34c]/10 border border-[#4cd34c]/30 px-3 py-1 rounded-full hover:bg-[#4cd34c]/20 transition flex items-center gap-1.5 cursor-pointer"
                     >
-                      <span>{`🙈 ${model.hiddenFields.length} Field${model.hiddenFields.length > 1 ? "s" : ""} Hidden by Config`}</span>
+                      <span>{`${model.hiddenFields.length} Field${model.hiddenFields.length > 1 ? "s" : ""} Hidden by Config`}</span>
                     </button>
                   )}
                 </div>
@@ -1561,7 +1561,7 @@ export default function QuickAccess({
                       onClick={() => setShowHiddenFields((prev) => !prev)}
                       className="text-[10px] font-semibold text-[#4cd34c] bg-[#4cd34c]/10 border border-[#4cd34c]/30 px-2 py-0.5 rounded-full hover:bg-[#4cd34c]/20 transition flex items-center gap-1 cursor-pointer"
                     >
-                      <span>{showHiddenFields ? "👁️ Hide" : `🙈 ${hiddenByConfigCount} Hidden`}</span>
+                      <span>{showHiddenFields ? "Hide" : `${hiddenByConfigCount} Hidden`}</span>
                     </button>
                   )}
                 </div>
@@ -1811,7 +1811,7 @@ export default function QuickAccess({
           <div className="mt-4 pt-4 border-t space-y-3" style={{ borderColor: "var(--field-border)" }}>
             <div className="flex items-center justify-between">
               <label className="text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: "var(--text-muted)" }}>
-                <img src="/globe.png" alt="Translation" className="h-4 w-4 shrink-0 object-contain" />
+                <Icon src="/globe.png" alt="Translation" className="h-4 w-4 shrink-0 object-contain" />
                 Multilingual Support Translation
               </label>
               {translatedText && (
@@ -1833,9 +1833,9 @@ export default function QuickAccess({
                 className="w-full rounded-lg border px-2 py-1 text-xs font-bold uppercase tracking-wider text-[#4cd34c] outline-none cursor-pointer"
                 style={{ borderColor: "var(--field-border)", backgroundColor: "var(--app-bg)" }}
               >
-                <option value="en">English 🇬🇧</option>
-                <option value="sn">Shona 🇿🇼</option>
-                <option value="nd">IsiNdebele 🇿🇼</option>
+                <option value="en">English</option>
+                <option value="sn">Shona</option>
+                <option value="nd">IsiNdebele</option>
               </select>
 
               <button
@@ -1854,9 +1854,9 @@ export default function QuickAccess({
                 className="w-full rounded-lg border px-2 py-1 text-xs font-bold uppercase tracking-wider text-[#4cd34c] outline-none cursor-pointer"
                 style={{ borderColor: "var(--field-border)", backgroundColor: "var(--app-bg)" }}
               >
-                <option value="sn">Shona 🇿🇼</option>
-                <option value="nde">isiNdebele (Zimbabwe) 🇿🇼</option>
-                <option value="en">English 🇬🇧</option>
+                <option value="sn">Shona</option>
+                <option value="nde">isiNdebele (Zimbabwe)</option>
+                <option value="en">English</option>
               </select>
             </div>
 
@@ -1868,7 +1868,7 @@ export default function QuickAccess({
                 disabled={isTranslating || !generatedMsg}
                 className="flex-1 px-3 py-2 rounded-xl bg-[linear-gradient(135deg,#4cd34c_0%,#0f9b00_100%)] text-black font-extrabold text-xs shadow-sm hover:opacity-90 transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
               >
-                <img src="/globe.png" alt="Globe" className="h-4 w-4 shrink-0 object-contain" />
+                <Icon src="/globe.png" alt="Globe" className="h-4 w-4 shrink-0 object-contain" />
                 <span>{isTranslating ? "Translating..." : "Translate Quick Message"}</span>
               </button>
 

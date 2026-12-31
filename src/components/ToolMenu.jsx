@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import DarkModeSwitch from "./DarkModeSwitch";
 import { useEffect, useRef } from "react";
 
@@ -27,7 +28,7 @@ export default function ToolMenu({ learning, themeMode, setThemeMode, agent, scr
       <div className="flex items-center justify-between">
         <div className="min-w-0"><h2 className="font-bold text-lg">Tools</h2>
           <p className="text-xs break-words text-[var(--text-muted)]">{agentLabel(agent)}</p></div>
-        <button aria-label="Close tools" className="p-2" onClick={onClose}>✕</button>
+        <button aria-label="Close tools" className="p-2" onClick={onClose}><Icon name="close" alt="Close" /></button>
       </div>
       <nav className="mt-3 divide-y divide-[var(--field-border)]">
         <DarkModeSwitch enabled={themeMode === "night"} onChange={dark => setThemeMode(dark ? "night" : "day")} />
@@ -41,7 +42,7 @@ export default function ToolMenu({ learning, themeMode, setThemeMode, agent, scr
         {Object.entries(options).map(([id, label]) =>
           <button key={id} aria-current={id === screen ? "page" : undefined} onClick={() => onChoose(id)}
             className="w-full flex justify-between text-left text-sm font-semibold px-2 py-3 hover:bg-[#4cd34c]/10 aria-[current=page]:text-[var(--section-arrow)]">
-            {label}<span aria-hidden>{id === screen ? "✓" : "›"}</span>
+            {label}<span aria-hidden><Icon name={id === screen ? "tick" : "right"} /></span>
           </button>)}
       </nav>
     </div>

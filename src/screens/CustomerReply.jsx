@@ -84,7 +84,7 @@ export default function CustomerReply({
       >
         <div>
           <h2 className="text-xl font-bold mb-1 flex items-center gap-2" style={{ color: "var(--app-text)" }}>
-            <img src="/chat.png" alt="Customer Reply" className="h-6 w-6 shrink-0 object-contain" />
+            <Icon src="/chat.png" alt="Customer Reply" className="h-6 w-6 shrink-0 object-contain" />
             Customer Reply Center
           </h2>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
@@ -98,7 +98,7 @@ export default function CustomerReply({
         <div className="space-y-3 pt-2 border-t" style={{ borderColor: "var(--field-border)" }}>
           {/* Search Bar */}
           <div className="relative flex items-center">
-            <img src="/search.png" alt="Search" className="absolute left-3 h-4 w-4 shrink-0 object-contain pointer-events-none" />
+            <Icon src="/search.png" alt="Search" className="absolute left-3 h-4 w-4 shrink-0 object-contain pointer-events-none" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -233,7 +233,7 @@ export default function CustomerReply({
                         {favIds.includes(t.id) ? (
                           <Icon src="/favorites.png" fallback="⭐" className="h-5 w-5" />
                         ) : (
-                          <Icon src="/favorites.png" fallback="☆" className="h-5 w-5 opacity-40 grayscale" />
+                          <Icon src="/favorites.png" fallback="☆" className="h-5 w-5" />
                         )}
                       </button>
                     </div>
@@ -269,7 +269,7 @@ export default function CustomerReply({
                     onClick={() => setParamForm({ templateId: activeTemplate.id, showHidden: true })}
                     className="text-xs font-semibold text-[#4cd34c] bg-[#4cd34c]/10 border border-[#4cd34c]/30 px-3 py-1 rounded-full hover:bg-[#4cd34c]/20 transition flex items-center gap-1.5 cursor-pointer"
                   >
-                    <span>{`🙈 ${model.hiddenFields.length} Field${model.hiddenFields.length > 1 ? "s" : ""} Hidden by Config`}</span>
+                    <span>{`${model.hiddenFields.length} Field${model.hiddenFields.length > 1 ? "s" : ""} Hidden by Config`}</span>
                   </button>
                 )}
               </div>
@@ -310,12 +310,12 @@ export default function CustomerReply({
               <span className="text-xs uppercase font-bold text-[#4cd34c] bg-[#4cd34c]/10 border border-[#4cd34c]/30 px-3 py-1 rounded-full flex items-center gap-1.5">
                 {replyChannel === "signed" ? (
                   <>
-                    <img src="/signed.png" alt="Signed" className="h-3.5 w-3.5 object-contain" />
+                    <Icon src="/signed.png" alt="Signed" className="h-3.5 w-3.5 object-contain" />
                     Signed
                   </>
                 ) : (
                   <>
-                    <img src="/unsigned.png" alt="Unsigned" className="h-3.5 w-3.5 object-contain" />
+                    <Icon src="/unsigned.png" alt="Unsigned" className="h-3.5 w-3.5 object-contain" />
                     Unsigned
                   </>
                 )}
@@ -355,7 +355,7 @@ export default function CustomerReply({
               disabled={!generatedMsg || isTranslating}
               className="rounded-xl border border-[#4cd34c]/40 bg-[#4cd34c]/10 py-2.5 text-xs font-bold text-[#4cd34c] hover:bg-[#4cd34c] hover:text-[#071007] transition disabled:opacity-50 flex items-center justify-center gap-1.5"
             >
-              <img src="/globe.png" alt="Globe" className="h-3.5 w-3.5 shrink-0 object-contain" />
+              <Icon src="/globe.png" alt="Globe" className="h-3.5 w-3.5 shrink-0 object-contain" />
               Shona
             </button>
             <button
@@ -364,7 +364,7 @@ export default function CustomerReply({
               disabled={!generatedMsg || isTranslating}
               className="rounded-xl border border-[#4cd34c]/40 bg-[#4cd34c]/10 py-2.5 text-xs font-bold text-[#4cd34c] hover:bg-[#4cd34c] hover:text-[#071007] transition disabled:opacity-50 flex items-center justify-center gap-1.5"
             >
-              <img src="/globe.png" alt="Globe" className="h-3.5 w-3.5 shrink-0 object-contain" />
+              <Icon src="/globe.png" alt="Globe" className="h-3.5 w-3.5 shrink-0 object-contain" />
               IsiNdebele
             </button>
           </div>
