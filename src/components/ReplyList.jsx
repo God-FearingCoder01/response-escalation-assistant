@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import {ImportText,Notepad} from "./Notepad";
 import {downloadNotepad} from "../utils/notepad";
 import ReplyParts from "./ReplyParts";
@@ -93,7 +94,7 @@ export default function ReplyList({ reshapeNote, deleteNote, importTextNotes, no
         <button disabled={key === "results" || sorting} aria-expanded={!!visible}
           onClick={() => setExpanded(old => ({...old, [key]: !visible}))}
           className="flex flex-1 min-w-0 items-center gap-2 py-3 text-left text-sm font-semibold">
-          {key !== "results" && !sorting && <span aria-hidden className={nested ? "w-3 text-[var(--subsection)]" : "w-3 text-[var(--section-arrow)]"}>{visible ? "▾" : "▸"}</span>}
+          {key !== "results" && !sorting && <span aria-hidden className={nested ? "w-3 text-[var(--subsection)]" : "w-3 text-[var(--section-arrow)]"}><Icon name={visible?"down":"right"} className="h-3 w-3" strokeWidth={3} /></span>}
           <span className={`flex-1 break-words min-w-0 ${nested ? "text-xs uppercase tracking-wider font-bold text-[var(--subsection)]" : "text-base font-bold"}`}>{label}</span>
           {categoryMatch && <span className="rounded-md bg-[var(--field-bg)] px-2 py-1 text-xs text-[var(--section-arrow)]">Category</span>}
           <span className="text-xs font-normal text-[var(--text-muted)]">{count}</span>
@@ -109,7 +110,7 @@ export default function ReplyList({ reshapeNote, deleteNote, importTextNotes, no
           const saved = ids.has(String(t.id));
           const open = preview === key + ":" + t.id;
           const previewButton = (
-              <button aria-label={'Preview '+t.name} aria-expanded={open} className="p-2 text-lg" onClick={() => setPreview(open ? null : key + ":" + t.id)}>{open ? '−' : '+'}</button>
+              <button aria-label={'Preview '+t.name} aria-expanded={open} className="p-2 text-lg" onClick={() => setPreview(open ? null : key + ":" + t.id)}><Icon name={open?"minus":"plus"} /></button>
           );
           const details = open && <>
             {personal && <button className="text-xs underline py-2" onClick={()=>setDraft({...t, category: categoryName(t.category)})}>Edit note</button>}
@@ -134,7 +135,7 @@ export default function ReplyList({ reshapeNote, deleteNote, importTextNotes, no
                   aria-label={`Move ${t.name} ${step < 0 ? "up" : "down"}`}
                   onClick={()=>save(()=>onMove(t.id,items[index+step].id))}>{step < 0 ? "↑" : "↓"}</button>) : <>
               {previewButton}
-              <button aria-label={'Favorite '+t.name} aria-pressed={saved} className={saved ? "p-2 text-xl text-amber-500" : "p-2 text-xl text-[var(--text-muted)]"} disabled={busy} onClick={() => save(()=>onStar(t.id))}>{saved ? '★' : '☆'}</button>
+              <button aria-label={'Favorite '+t.name} aria-pressed={saved} className={saved ? "p-2 text-xl text-amber-500" : "p-2 text-xl text-[var(--text-muted)]"} disabled={busy} onClick={() => save(()=>onStar(t.id))}><Icon name="star" fill={saved?"currentColor":"none"} className="h-4 w-4" /></button>
               </>}
             </div>
             {details}
@@ -159,7 +160,7 @@ export default function ReplyList({ reshapeNote, deleteNote, importTextNotes, no
       <div className="flex items-center gap-2">
         <img src="/REA.png" alt="REA" className="w-8 h-8" />
         <h1 className="font-bold text-lg flex-1">Customer Replies</h1>
-        <button className="rounded-lg px-3 py-2 text-sm bg-[var(--field-bg)] border border-[var(--field-border)]" disabled={!!draft || busy} onClick={onTools}>Tools ☰</button>
+        <button className="rounded-lg px-3 py-2 text-sm bg-[var(--field-bg)] border border-[var(--field-border)]" disabled={!!draft || busy} onClick={onTools}>Tools <Icon name="menu" /></button>
       </div>
       <div className="flex rounded-xl p-1 bg-[var(--field-bg)] text-xs font-semibold">
         {["Customer Support Book", "Sticky Notes"].map((name,i) =>

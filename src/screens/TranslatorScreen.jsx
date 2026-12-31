@@ -56,8 +56,8 @@ export default function TranslatorScreen({
               className="flex-1 min-w-0 rounded-xl border px-2 py-2 text-sm font-semibold text-[var(--app-text)] outline-none cursor-pointer truncate max-w-full"
               style={{ borderColor: "var(--field-border)", backgroundColor: "var(--field-bg)" }}
             >
-              <option value="en">English 🇬🇧</option>
-              <option value="sn">Shona 🇿🇼</option>
+              <option value="en">English</option>
+              <option value="sn">Shona</option>
               <option value="nde">isiNdebele</option>
             </select>
 
@@ -75,9 +75,9 @@ export default function TranslatorScreen({
               className="flex-1 min-w-0 rounded-xl border px-2 py-2 text-sm font-semibold text-[var(--app-text)] outline-none cursor-pointer truncate max-w-full"
               style={{ borderColor: "var(--field-border)", backgroundColor: "var(--field-bg)" }}
             >
-              <option value="sn">Shona 🇿🇼</option>
+              <option value="sn">Shona</option>
               <option value="nde">isiNdebele</option>
-              <option value="en">English 🇬🇧</option>
+              <option value="en">English</option>
             </select>
       </div>
 
@@ -140,7 +140,7 @@ export default function TranslatorScreen({
                 </>
               ) : (
                 <>
-                  Translate to {getLangName(targetLang)} ➔
+                  Translate to {getLangName(targetLang)} →
                 </>
               )}
             </button>
@@ -242,7 +242,7 @@ export default function TranslatorScreen({
         >
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold uppercase tracking-wider flex items-center gap-2">
-              <img src="/clock.png" alt="Recents" className="h-4 w-4 shrink-0 object-contain" />
+              <Icon src="/clock.png" alt="Recents" className="h-4 w-4 shrink-0 object-contain" />
               Recent Translations
             </h2>
             <div className="flex items-center gap-3">
@@ -268,7 +268,7 @@ export default function TranslatorScreen({
               >
                 <div className="space-y-1 max-w-xl">
                   <div className="flex items-center gap-2 text-[10px] font-bold uppercase text-[#4cd34c]">
-                    <span>{getLangName(item.sourceLang)} ➔ {getLangName(item.targetLang)}</span>
+                    <span>{getLangName(item.sourceLang)} → {getLangName(item.targetLang)}</span>
                     <span className="opacity-50">• {item.timestamp}</span>
                   </div>
                   <p className="line-clamp-1 opacity-90 font-semibold">{item.sourceText}</p>

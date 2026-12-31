@@ -174,7 +174,7 @@ export default function TimetableScreen({ activeScreen, currentAgent }) {
           <p className="mt-2 text-sm font-medium" style={{ color: "var(--text-muted)" }}><span className="mr-1 text-fuchsia-400">◷</span>{clockNow.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · {clockNow.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</p>
         </div>
         <label className="relative flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold" style={{ borderColor: "var(--field-border)", backgroundColor: "var(--panel-bg)", color: "var(--app-text)" }}>
-          <img src="/calendar.png" alt="" className="h-5 w-5 object-contain" />
+          <Icon src="/calendar.png" alt="" className="h-5 w-5 object-contain" />
           <select aria-label="Choose timetable month" value={selected || ""} onChange={(event) => setSelected(event.target.value)} className="min-w-0 flex-1 cursor-pointer text-[var(--app-text)] bg-[var(--field-bg)] rounded-lg p-1" disabled={!monthOptions.length}>
             {monthOptions.map((item) => <option style={{color:"var(--app-text)",backgroundColor:"var(--field-bg)"}} key={`${item.year}-${item.month}-${item.id}`} value={`${item.year}-${item.month}`}>{monthLabel(item.year, item.month)}</option>)}
           </select>
@@ -182,7 +182,7 @@ export default function TimetableScreen({ activeScreen, currentAgent }) {
       </header>
 
       {(!loadedArchive || (currentAgent?.is_admin && !adminArchiveLoaded)) && <div className="rounded-2xl border p-8 text-center text-sm" style={{ borderColor: "var(--panel-border)", color: "var(--text-muted)" }}>Loading your available timetables…</div>}
-      {loadedArchive && (!currentAgent?.is_admin || adminArchiveLoaded) && !archive.length && !(currentAgent?.is_admin && adminArchive.length) && <div className="rounded-2xl border p-10 text-center" style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}><img src="/calendar.png" alt="" className="mx-auto h-10 w-10 object-contain"/><h2 className="mt-3 text-lg font-bold" style={{ color: "var(--app-text)" }}>No timetable uploaded yet</h2><p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>Your monthly schedule will appear here when your admin imports it.</p></div>}
+      {loadedArchive && (!currentAgent?.is_admin || adminArchiveLoaded) && !archive.length && !(currentAgent?.is_admin && adminArchive.length) && <div className="rounded-2xl border p-10 text-center" style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--panel-bg)" }}><Icon src="/calendar.png" alt="" className="mx-auto h-10 w-10 object-contain"/><h2 className="mt-3 text-lg font-bold" style={{ color: "var(--app-text)" }}>No timetable uploaded yet</h2><p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>Your monthly schedule will appear here when your admin imports it.</p></div>}
       {(archive.length > 0 || (currentAgent?.is_admin && adminArchive.length > 0)) && <div className="flex gap-2">
         {archive.length > 0 && <button type="button" onClick={() => { setView("personal"); setSelected(preferredMonth(archive, clockNow)); }} className={`rounded-xl border px-4 py-2 text-sm font-bold ${view === "personal" ? "border-fuchsia-400 bg-fuchsia-500/15 text-fuchsia-400" : ""}`} style={view !== "personal" ? { borderColor: "var(--panel-border)", color: "var(--text-muted)" } : undefined}>My timetable</button>}
         {(archive.length > 0 || currentAgent?.is_admin) && <button type="button" onClick={() => { setView("master");
@@ -256,7 +256,7 @@ export default function TimetableScreen({ activeScreen, currentAgent }) {
           <div className="flex flex-wrap items-center gap-2 text-xs" style={{ color: "var(--text-muted)" }}>
             {Object.values(legendCounts).some(Boolean) && <span className="font-bold mr-1">Legend</span>}
             {legendCounts.morning > 0 && <span className="rounded-md bg-lime-400 px-2 py-1 font-bold text-slate-950"><Icon src="/sun.png" fallback="☀" className="h-3.5 w-3.5 mr-1" />Morning shift · {legendCounts.morning}</span>}
-            {legendCounts.afternoon > 0 && <span className="rounded-md bg-fuchsia-500 px-2 py-1 font-bold text-slate-950">☾ Afternoon / evening · {legendCounts.afternoon}</span>}
+            {legendCounts.afternoon > 0 && <span className="rounded-md bg-fuchsia-500 px-2 py-1 font-bold text-slate-950"><Icon name="moon" /> Afternoon / evening · {legendCounts.afternoon}</span>}
             {legendCounts.off > 0 && <span className="rounded-md bg-amber-400/10 px-2 py-1 font-bold text-[var(--subsection)]">● Off · {legendCounts.off}</span>}
             {legendCounts.leave > 0 && <span className="rounded-md bg-cyan-300 px-2 py-1 font-bold text-slate-950">Leave · {legendCounts.leave}</span>}
           </div>

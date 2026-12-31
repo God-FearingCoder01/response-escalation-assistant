@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import { useState } from "react";
 
 export default function PinSetupModal({ isOpen, agent, onSubmit, error, setError }) {
@@ -17,7 +18,7 @@ export default function PinSetupModal({ isOpen, agent, onSubmit, error, setError
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
       <form onSubmit={submit} className="w-full max-w-md space-y-4 rounded-3xl border p-6 shadow-2xl" style={{ borderColor: "var(--panel-border-strong)", backgroundColor: "var(--panel-bg)" }}>
         <div className="text-center space-y-2">
-          <img src="/lock.png" alt="" className="mx-auto h-10 w-10 object-contain" />
+          <Icon src="/lock.png" alt="" className="mx-auto h-10 w-10 object-contain" />
           <h2 className="text-xl font-extrabold" style={{ color: "var(--app-text)" }}>Set your personal PIN</h2>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>{agent?.agent_name || "Your profile"} is using the temporary setup PIN. Create a new 4-digit PIN to continue.</p>
         </div>

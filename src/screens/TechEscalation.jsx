@@ -159,7 +159,7 @@ export default function TechEscalation({
                   </>
                 ) : (
                   <>
-                    <Icon src="/favorites.png" fallback="☆" className="h-4 w-4 opacity-40 grayscale" /> Add to Favorites
+                    <Icon src="/favorites.png" fallback="☆" className="h-4 w-4" /> Add to Favorites
                   </>
                 )}
               </button>
@@ -271,7 +271,7 @@ export default function TechEscalation({
                       onClick={() => setShowHiddenFields((prev) => !prev)}
                       className="text-xs font-semibold text-[#4cd34c] bg-[#4cd34c]/10 border border-[#4cd34c]/30 px-3 py-1 rounded-full hover:bg-[#4cd34c]/20 transition flex items-center gap-1.5 cursor-pointer"
                     >
-                      <span>{showHiddenFields ? "👁️ Hide Auto-Filled Fields" : `🙈 ${hiddenByConfigCount} Field${hiddenByConfigCount > 1 ? "s" : ""} Hidden by Config`}</span>
+                      <span>{showHiddenFields ? "Hide Auto-Filled Fields" : `${hiddenByConfigCount} Field${hiddenByConfigCount > 1 ? "s" : ""} Hidden by Config`}</span>
                     </button>
                   </div>
                 )}

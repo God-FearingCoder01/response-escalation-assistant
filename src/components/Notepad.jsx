@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {noteOrder,prepareNotes,readNotepad,splitText} from "../utils/notepad";
 
@@ -135,7 +136,7 @@ export function Notepad({reshapeNote,deleteNote,notes,query,onPick,onEdit,storag
           </button>
           <NoteActions note={note} previous={ordered[i-1]} reshape={reshapeNote} remove={deleteNote}/>
           <button aria-label={"Edit "+note.name} title="Edit note" onClick={()=>onEdit(note)} className="p-2 opacity-50 hover:opacity-100">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 16L17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg>
+            <Icon name="edit" className="h-3.5 w-3.5" />
           </button>
         </div>;
       })}
@@ -160,7 +161,7 @@ function NoteActions({note,previous,reshape,remove}) {
   }
   return <>
     <button className="p-2" title="Manage note" aria-label={"Manage "+note.name}
-      onClick={()=>{setAction("");setError("");setOffset(0);dialog.current.showModal()}}>•••</button>
+      onClick={()=>{setAction("");setError("");setOffset(0);dialog.current.showModal()}}><Icon name="more" /></button>
     <dialog ref={dialog} aria-label="Manage note" onClose={()=>setAction(null)} onCancel={e=>{if(busy)e.preventDefault()}}
       className="m-auto w-[92%] max-w-md rounded-xl p-4 bg-[var(--field-bg)] text-inherit backdrop:bg-black/60">
       {action!==null && <>

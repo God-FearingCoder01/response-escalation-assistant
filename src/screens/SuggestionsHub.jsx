@@ -1,3 +1,4 @@
+import Icon from "../components/Icon";
 import { useState } from "react";
 import EmojiText from "../components/EmojiText";
 
@@ -119,7 +120,7 @@ export default function SuggestionsHub({
       {frequentNotes.length > 0 && (
         <div className="p-5 rounded-3xl border border-[#4cd34c]/40 bg-[#4cd34c]/10 shadow-md space-y-3">
           <div className="flex items-center gap-2">
-            <img src="/bulb.png" alt="" className="h-5 w-5 object-contain" />
+            <Icon src="/bulb.png" alt="" className="h-5 w-5 object-contain" />
             <div>
               <h3 className="font-bold text-sm text-[var(--app-text)]">
                 Frequent Private Notes Suggested for Team Sharing
@@ -254,7 +255,7 @@ export default function SuggestionsHub({
               className="w-full rounded-xl bg-[linear-gradient(135deg,#4cd34c_0%,#0f9b00_100%)] py-3 font-semibold text-[#071007] shadow-lg disabled:opacity-50 transition hover:opacity-90 flex items-center justify-center gap-2"
             >
               <span>{sugSubmitting ? "Submitting..." : "Submit Template Suggestion"}</span>
-              <img src="/bulb.png" alt="Bulb" className="h-4 w-4 object-contain" />
+              <Icon src="/bulb.png" alt="Bulb" className="h-4 w-4 object-contain" />
             </button>
           </form>
         </div>
@@ -287,7 +288,7 @@ export default function SuggestionsHub({
                     groupingMode === "date" ? "bg-[#4cd34c] text-[#071007]" : "opacity-70 hover:opacity-100"
                   }`}
                 >
-                  <img src="/calendar.png" alt="Calendar" className="h-3.5 w-3.5 object-contain" />
+                  <Icon src="/calendar.png" alt="Calendar" className="h-3.5 w-3.5 object-contain" />
                   <span>By Date</span>
                 </button>
                 <button
@@ -297,7 +298,7 @@ export default function SuggestionsHub({
                     groupingMode === "category" ? "bg-[#4cd34c] text-[#071007]" : "opacity-70 hover:opacity-100"
                   }`}
                 >
-                  <img src="/folder.png" alt="Folder" className="h-3.5 w-3.5 object-contain" />
+                  <Icon src="/folder.png" alt="Folder" className="h-3.5 w-3.5 object-contain" />
                   <span>By Category</span>
                 </button>
               </div>
@@ -345,9 +346,9 @@ export default function SuggestionsHub({
                     >
                       <div className="flex items-center gap-2.5">
                         {section.type === "date" ? (
-                          <img src="/calendar.png" alt="Calendar" className="h-4 w-4 object-contain" />
+                          <Icon src="/calendar.png" alt="Calendar" className="h-4 w-4 object-contain" />
                         ) : (
-                          <img src="/folder.png" alt="Folder" className="h-4 w-4 object-contain" />
+                          <Icon src="/folder.png" alt="Folder" className="h-4 w-4 object-contain" />
                         )}
                         <h4 className="font-bold text-sm tracking-wide" style={{ color: "var(--app-text)" }}>
                           {section.title}
@@ -397,17 +398,17 @@ export default function SuggestionsHub({
                               >
                                 {sug.status === "approved" ? (
                                   <>
-                                    <img src="/signed.png" alt="Approved" className="h-3 w-3 object-contain" />
+                                    <Icon name="green_circle" alt="Approved" className="h-3 w-3 object-contain" />
                                     Approved
                                   </>
                                 ) : sug.status === "rejected" ? (
                                   <>
-                                    <img src="/warning.png" alt="Rejected" className="h-3 w-3 object-contain" />
+                                    <Icon src="/warning.png" alt="Rejected" className="h-3 w-3 object-contain" />
                                     Rejected
                                   </>
                                 ) : (
                                   <>
-                                    <img src="/clock.png" alt="Pending" className="h-3 w-3 object-contain" />
+                                    <Icon src="/clock.png" alt="Pending" className="h-3 w-3 object-contain" />
                                     Pending
                                   </>
                                 )}
@@ -455,7 +456,7 @@ export default function SuggestionsHub({
                                     style={{ borderColor: "var(--error-border)", color: "var(--error-text)" }}
                                     title="Permanently delete template suggestion"
                                   >
-                                    <img src="/warning.png" alt="Delete" className="h-3.5 w-3.5 object-contain" />
+                                    <Icon src="/warning.png" alt="Delete" className="h-3.5 w-3.5 object-contain" />
                                     <span>Delete</span>
                                   </button>
                                 )}

@@ -24,7 +24,7 @@ export function useUserInteractions({ currentAgent, apiStatus }) {
     if (toastTimerRef.current) {
       clearTimeout(toastTimerRef.current);
     }
-    setToast({ show: true, message, icon, undo });
+    setToast({ show: true, message, type: _type, icon, undo });
     toastTimerRef.current = setTimeout(() => {
       setToast({ show: false, message: "" });
     }, undo ? 10000 : 2800);

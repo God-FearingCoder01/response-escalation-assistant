@@ -261,7 +261,7 @@ export default function MonitorScreen({
                 style={{ borderColor: "var(--badge-border)", color: "var(--app-text)" }}
                 title={`Switch to ${themeMode === "night" ? "Day" : "Night"} mode`}
               >
-                <img
+                <Icon
                   src={themeMode === "night" ? "/moon.png" : "/sun.png"}
                   alt={themeMode === "night" ? "Night Mode" : "Day Mode"}
                   className="h-4 w-4 shrink-0 object-contain"
@@ -276,7 +276,7 @@ export default function MonitorScreen({
               style={{ borderColor: "var(--panel-border)", color: "var(--app-text)" }}
               title="Return to Root Portal (/)"
             >
-              <img src="/building.png" alt="Portal" className="h-4 w-4 object-contain" />
+              <Icon src="/building.png" alt="Portal" className="h-4 w-4 object-contain" />
               <span>Root Portal (/)</span>
             </button>
 
@@ -284,7 +284,7 @@ export default function MonitorScreen({
               onClick={handleOpenSaSettings}
               className="flex items-center gap-2 rounded-2xl border px-4 py-3 font-semibold text-[#4cd34c] border-[#4cd34c]/40 hover:bg-[#4cd34c]/10 active:scale-95 transition-all cursor-pointer"
             >
-              <img src="/admin.png" alt="Admin" className="h-4 w-4 object-contain" />
+              <Icon src="/admin.png" alt="Admin" className="h-4 w-4 object-contain" />
               <span>Super Admin Settings</span>
             </button>
 
@@ -292,7 +292,7 @@ export default function MonitorScreen({
               onClick={() => setShowCreateModal(true)}
               className="flex items-center gap-2 rounded-2xl bg-[linear-gradient(135deg,#4cd34c_0%,#0f9b00_100%)] px-5 py-3 font-semibold text-[#071007] shadow-lg hover:opacity-90 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
             >
-              <img src="/building.png" alt="Create" className="h-4 w-4 object-contain" />
+              <Icon src="/building.png" alt="Create" className="h-4 w-4 object-contain" />
               <span>Create Organization</span>
             </button>
           </div>
@@ -323,7 +323,7 @@ export default function MonitorScreen({
       <div>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-xl font-bold flex items-center gap-2" style={{ color: "var(--app-text)" }}>
-            <img src="/building.png" alt="Organizations" className="h-5 w-5 object-contain" />
+            <Icon src="/building.png" alt="Organizations" className="h-5 w-5 object-contain" />
             Managed Organizations
           </h3>
           <span className="text-xs font-medium text-gray-400">
@@ -418,7 +418,7 @@ export default function MonitorScreen({
                     className="p-2.5 rounded-xl border border-amber-500/30 text-amber-400 text-xs font-semibold hover:bg-amber-500/10 transition-colors cursor-pointer"
                     title="Reset Company Admin PIN"
                   >
-                    <img src="/lock.png" alt="Reset PIN" className="h-4 w-4 object-contain" />
+                    <Icon src="/lock.png" alt="Reset PIN" className="h-4 w-4 object-contain" />
                   </button>
 
                   <button
@@ -427,7 +427,7 @@ export default function MonitorScreen({
                     style={{ borderColor: "var(--panel-border)", color: "var(--app-text)" }}
                     title="Edit Organization Settings"
                   >
-                    <img src="/admin.png" alt="Edit" className="h-4 w-4 object-contain" />
+                    <Icon src="/admin.png" alt="Edit" className="h-4 w-4 object-contain" />
                   </button>
                 </div>
               </div>
@@ -444,7 +444,7 @@ export default function MonitorScreen({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4" style={{ borderColor: "var(--panel-border)" }}>
           <div>
             <h3 className="text-xl font-bold flex items-center gap-2" style={{ color: "var(--app-text)" }}>
-              <img src="/email.png" alt="Queue" className="h-5 w-5 object-contain" />
+              <Icon src="/email.png" alt="Queue" className="h-5 w-5 object-contain" />
               Support & Access Requests Queue ({supportRequests.length})
             </h3>
             <p className="text-xs mt-0.5" style={{ color: "var(--header-muted)" }}>
@@ -458,7 +458,7 @@ export default function MonitorScreen({
             className="self-start sm:self-center px-3.5 py-2 rounded-xl border text-xs font-semibold hover:bg-[var(--neutral-bg)] transition cursor-pointer flex items-center gap-1.5"
             style={{ borderColor: "var(--panel-border)", color: "var(--app-text)" }}
           >
-            <img src="/refresh.png" alt="Refresh" className="h-3.5 w-3.5 object-contain" />
+            <Icon src="/refresh.png" alt="Refresh" className="h-3.5 w-3.5 object-contain" />
             <span>{loadingRequests ? "Refreshing..." : "Refresh Queue"}</span>
           </button>
         </div>
@@ -492,12 +492,12 @@ export default function MonitorScreen({
                   >
                     {req.status === "resolved" ? (
                       <>
-                        <img src="/signed.png" alt="Resolved" className="h-3 w-3 object-contain" />
+                        <Icon name="green_circle" alt="Resolved" className="h-3 w-3 object-contain" />
                         Resolved
                       </>
                     ) : (
                       <>
-                        <img src="/clock.png" alt="Pending" className="h-3 w-3 object-contain" />
+                        <Icon src="/clock.png" alt="Pending" className="h-3 w-3 object-contain" />
                         Pending
                       </>
                     )}
@@ -538,12 +538,12 @@ export default function MonitorScreen({
                   >
                     {req.status === "resolved" ? (
                       <>
-                        <img src="/clock.png" alt="Reopen" className="h-3.5 w-3.5 object-contain" />
+                        <Icon src="/clock.png" alt="Reopen" className="h-3.5 w-3.5 object-contain" />
                         Reopen Request
                       </>
                     ) : (
                       <>
-                        <img src="/signed.png" alt="Resolve" className="h-3.5 w-3.5 object-contain" />
+                        <Icon name="green_circle" alt="Resolve" className="h-3.5 w-3.5 object-contain" />
                         Mark Resolved
                       </>
                     )}
@@ -573,7 +573,7 @@ export default function MonitorScreen({
                 onClick={() => setShowCreateModal(false)}
                 className="text-gray-400 hover:text-white text-xl font-bold p-1 cursor-pointer"
               >
-                ✕
+                <Icon name="close" alt="Close" />
               </button>
             </div>
 
@@ -635,7 +635,7 @@ export default function MonitorScreen({
 
               <div className="rounded-2xl border p-3 text-xs bg-black/20 space-y-1" style={{ borderColor: "var(--panel-border)" }}>
                 <span className="font-bold text-[#4cd34c] flex items-center gap-1">
-                  <img src="/Lightning.png" alt="Lightning" className="h-4 w-4 object-contain" />
+                  <Icon src="/Lightning.png" alt="Lightning" className="h-4 w-4 object-contain" />
                   Automatic Provisioning:
                 </span>
                 <p className="text-gray-400">
@@ -674,7 +674,7 @@ export default function MonitorScreen({
           >
             <div className="flex items-center justify-between border-b pb-4" style={{ borderColor: "var(--panel-border)" }}>
               <div className="flex items-center gap-2">
-                <img src="/admin.png" alt="Edit" className="h-6 w-6 object-contain" />
+                <Icon src="/admin.png" alt="Edit" className="h-6 w-6 object-contain" />
                 <h3 className="text-xl font-bold" style={{ color: "var(--app-text)" }}>
                   Edit Organization #{editCompany.id}
                 </h3>
@@ -683,7 +683,7 @@ export default function MonitorScreen({
                 onClick={() => setEditCompany(null)}
                 className="text-gray-400 hover:text-white text-xl font-bold p-1 cursor-pointer"
               >
-                ✕
+                <Icon name="close" alt="Close" />
               </button>
             </div>
 
@@ -772,7 +772,7 @@ export default function MonitorScreen({
           >
             <div className="flex items-center justify-between border-b pb-4" style={{ borderColor: "var(--panel-border)" }}>
               <div className="flex items-center gap-2">
-                <img src="/lock.png" alt="Lock" className="h-6 w-6 object-contain" />
+                <Icon src="/lock.png" alt="Lock" className="h-6 w-6 object-contain" />
                 <h3 className="text-xl font-bold" style={{ color: "var(--app-text)" }}>
                   Reset Admin PIN
                 </h3>
@@ -781,7 +781,7 @@ export default function MonitorScreen({
                 onClick={() => setResetPinCompany(null)}
                 className="text-gray-400 hover:text-white text-xl font-bold p-1 cursor-pointer"
               >
-                ✕
+                <Icon name="close" alt="Close" />
               </button>
             </div>
 
@@ -843,7 +843,7 @@ export default function MonitorScreen({
           >
             <div className="flex items-center justify-between border-b pb-4" style={{ borderColor: "var(--panel-border)" }}>
               <div className="flex items-center gap-2">
-                <img src="/admin.png" alt="Admin" className="h-6 w-6 object-contain" />
+                <Icon src="/admin.png" alt="Admin" className="h-6 w-6 object-contain" />
                 <h3 className="text-xl font-bold" style={{ color: "var(--app-text)" }}>
                   Super Admin Credentials
                 </h3>
@@ -852,7 +852,7 @@ export default function MonitorScreen({
                 onClick={() => setShowSaSettings(false)}
                 className="text-gray-400 hover:text-white text-xl font-bold p-1 cursor-pointer"
               >
-                ✕
+                <Icon name="close" alt="Close" />
               </button>
             </div>
 

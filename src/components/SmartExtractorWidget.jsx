@@ -303,7 +303,7 @@ export default function SmartExtractorWidget({
             onClick={onClose}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-white/10 hover:text-white transition"
           >
-            ✕
+            <Icon name="close" alt="Close" />
           </button>
         </div>
 
@@ -322,7 +322,7 @@ export default function SmartExtractorWidget({
                   : "text-gray-400 hover:text-white"
               }`}
             >
-              <img src="/upload_picture.png" alt="" className="h-4 w-4 shrink-0 object-contain" />
+              <Icon src="/upload_picture.png" alt="" className="h-4 w-4 shrink-0 object-contain" />
               Screenshot
             </button>
             <button
@@ -360,10 +360,10 @@ export default function SmartExtractorWidget({
                   onDragOver={(e) => e.preventDefault()}
                   className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-4 text-center transition border-white/20 hover:border-[#4cd34c]/50 bg-black/20"
                 >
-                  <img src="/upload_picture.png" alt="" className="mb-3 h-12 w-12 object-contain" />
+                  <Icon src="/upload_picture.png" alt="" className="mb-3 h-12 w-12 object-contain" />
                   <p className="text-sm font-semibold text-white">Drag & Drop Screenshot Here</p>
                   <p className="text-xs text-[#4cd34c] mt-1 font-medium flex items-center justify-center gap-1">
-                    <img src="/sparkling.png" alt="" className="h-3.5 w-3.5 shrink-0 object-contain" />
+                    <Icon src="/sparkling.png" alt="" className="h-3.5 w-3.5 shrink-0 object-contain" />
                     Or press Ctrl+V to paste
                   </p>
 
@@ -480,7 +480,7 @@ export default function SmartExtractorWidget({
                     className="rounded-xl border bg-black/60 px-3 py-2 text-xs font-bold text-white border-[#4cd34c]/40 focus:outline-none focus:ring-2 focus:ring-[#4cd34c] max-w-full truncate"
                   >
                     {rankedTemplates.tier1.length > 0 && (
-                      <optgroup label="🌟 Best Match (Requires Only Extracted Fields)">
+                      <optgroup label="Best Match (Requires Only Extracted Fields)">
                         {rankedTemplates.tier1.map((t) => (
                           <option key={t.id} value={t.id}>
                             <EmojiText text="✓" /> {t.name} ({t.matchingFields.map((f) => `{${f}}`).join(", ")})
@@ -490,7 +490,7 @@ export default function SmartExtractorWidget({
                     )}
 
                     {rankedTemplates.tier2.length > 0 && (
-                      <optgroup label="⚡ Partial Match (Also Requires Other Fields)">
+                      <optgroup label="Partial Match (Also Requires Other Fields)">
                         {rankedTemplates.tier2.map((t) => (
                           <option key={t.id} value={t.id}>
                             • {t.name} (Uses {t.matchingFields.map((f) => `{${f}}`).join(", ")}{t.extraFields.length ? `; also needs ${t.extraFields.map((f) => `{${f}}`).join(", ")}` : ""}{t.missingExtractedFields.length ? `; missing ${t.missingExtractedFields.map((f) => `{${f}}`).join(", ")}` : ""})
@@ -610,7 +610,7 @@ export default function SmartExtractorWidget({
                                     <span>{val}</span>
                                     {pairedBadge && (
                                       <span className="text-[10px] text-amber-300 font-mono bg-amber-400/10 border border-amber-400/30 px-2 py-0.5 rounded-md">
-                                        🔗 {pairedBadge}
+                                        {pairedBadge}
                                       </span>
                                     )}
                                   </div>
@@ -716,7 +716,7 @@ export default function SmartExtractorWidget({
                   className="w-full rounded-xl border bg-black/50 p-2.5 text-xs text-white border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#4cd34c]"
                 >
                   {rankedTemplates.tier1.length > 0 && (
-                    <optgroup label="🌟 Best Match (Requires Only Extracted Fields)">
+                    <optgroup label="Best Match (Requires Only Extracted Fields)">
                       {rankedTemplates.tier1.map((t) => (
                         <option key={t.id} value={t.id}>
                           <EmojiText text="✓" /> {t.name}
@@ -725,7 +725,7 @@ export default function SmartExtractorWidget({
                     </optgroup>
                   )}
                   {rankedTemplates.tier2.length > 0 && (
-                    <optgroup label="⚡ Partial Match (Also Requires Other Fields)">
+                    <optgroup label="Partial Match (Also Requires Other Fields)">
                       {rankedTemplates.tier2.map((t) => (
                         <option key={t.id} value={t.id}>
                           • {t.name}
