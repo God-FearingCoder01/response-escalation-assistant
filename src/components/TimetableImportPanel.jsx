@@ -1,4 +1,4 @@
-import {BackToBack,SavedShiftCheck} from "./BackToBack";
+import {ShiftChecks,SavedShiftCheck} from "./BackToBack";
 import Icon from "./Icon";
 import { useEffect, useRef, useState } from "react";
 import { fetchAdminTimetableArchiveApi, importTimetableApi } from "../services/api";
@@ -140,7 +140,7 @@ export default function TimetableImportPanel({ activeScreen, agents = [], curren
           {parsed && <div className="rounded-2xl border p-4 space-y-3" style={{ borderColor: "var(--panel-border)", backgroundColor: "var(--field-bg)" }}>
             <div className="flex items-center gap-2 text-sm font-bold" style={{ color: "var(--app-text)" }}><span className="text-emerald-400">▦</span>Import preview</div>
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>{parsed.schedules.length} agent schedules · {parsed.schedules.reduce((sum, item) => sum + item.entries.length, 0)} shift entries · {excludedInitials.length} profile{excludedInitials.length === 1 ? "" : "s"} excluded · saving for {new Date(chosenYear, chosenMonth - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" })}</p>
-            {parsed.schedules.length>0 && <BackToBack schedules={parsed.schedules} agents={agents}/>}
+            {parsed.schedules.length>0 && <ShiftChecks schedules={parsed.schedules} agents={agents}/>}
             {parsed.unknownNames.length > 0 && <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-3 text-xs text-amber-200"><strong>Names not found in the agent roster:</strong> {parsed.unknownNames.join(", ")}. Update the agent names in the spreadsheet or roster before importing.</div>}
             {parsed.missingAgents.length > 0 && <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-3 text-xs text-amber-200"><strong>Agent rows missing:</strong> {parsed.missingAgents.join(", ")}. Add each active agent to the workbook so every profile gets this month’s timetable.</div>}
             <div className="flex flex-wrap gap-2">{parsed.schedules.map((item) => {

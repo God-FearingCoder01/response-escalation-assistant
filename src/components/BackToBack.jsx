@@ -1,3 +1,4 @@
+import {soloShifts} from "../utils/shiftCoverage";
 import {useEffect, useState} from "react";
 import {fetchMasterTimetableApi} from "../services/api";
 import Icon from "./Icon";
@@ -78,5 +79,29 @@ export function SavedShiftCheck({record,initials,agents}) {
     return ()=>{active=false;};
   },[record,initials,retry]);
   if(rows===false) return <p role="alert">Could not check shifts. <button className="underline" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>;
-  return rows ? <BackToBack schedules={rows} agents={agents}/> : <p role="status">Checking saved shifts…</p>;
+  return rows ? <ShiftChecks schedules={rows} agents={agents}/> : <p role="status">Checking saved shifts…</p>;
+}
+
+export function ShiftChecks({schedules,agents=[]}) {
+  const solo = soloShifts(schedules);
+  const names = new Map(agents.map(a=>[a.agent_initials?.toUpperCase(),a.agent_name]));
+  return <div className="space-y-3">
+    <BackToBack schedules={schedules} agents={agents}/>
+    {solo.length ? <section aria-label="Solo shifts" className="rounded-xl border border-orange-500/60 bg-orange-500/10 p-3 text-sm text-[var(--app-text)]">
+      <h4 role="status" className="font-bold"><Icon name="warning" /> Solo shifts · {solo.length}</h4>
+      <p className="mt-1 text-xs">Only one agent is listed on each shift below. Starts at 7 and 8 am count as one team, as do 2 and 3 pm.</p>
+      <ul className="mt-2 max-h-56 overflow-auto divide-y divide-orange-500/30">
+        {solo.map(({id,name,date,shift,team})=>{
+          const display = names.get(id) || name;
+          return <li key={date+":"+team} className="py-2 flex flex-wrap items-center justify-between gap-2">
+            <div><strong>{display && display!==id ? display+" ("+id+")" : id}</strong>
+              <div className="text-xs">{label(date)}</div>
+            </div>
+            <span className="rounded-md bg-orange-500/15 px-2 py-1 font-semibold text-xs">{shift}</span>
+          </li>;
+        })}
+      </ul>
+    </section> : <p role="status" className="text-sm text-[var(--text-muted)]">
+      <Icon name="tick" /> No solo shifts found among recognised shifts.</p>}
+  </div>;
 }

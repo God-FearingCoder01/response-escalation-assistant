@@ -1,3 +1,4 @@
+import {shiftTeam} from "../utils/shiftCoverage";
 import {BackToBack} from "../components/BackToBack";
 import { useEffect, useMemo, useState } from "react";
 import { fetchAdminTimetableArchiveApi, fetchMasterTimetableApi, fetchMyTimetableApi, fetchShiftMatesApi, fetchTimetableArchiveApi } from "../services/api";
@@ -110,6 +111,7 @@ export default function TimetableScreen({ activeScreen, currentAgent }) {
     setShiftMates(null);
     fetchShiftMatesApi(currentAgent.agent_initials, selectedDate, year, month)
       .then((data) => { if (!cancelled) setShiftMates(data); })
+      .catch(() => { if (!cancelled) setShiftMates(null); })
       .finally(() => { if (!cancelled) setMatesLoading(false); });
     return () => { cancelled = true; };
   }, [activeScreen, currentAgent?.agent_initials, selectedDate, schedule, view]);
@@ -251,7 +253,13 @@ export default function TimetableScreen({ activeScreen, currentAgent }) {
               {(startsAt8am(selectedShift) || shiftMates?.coworkers?.some((agent) => startsAt8am(agent.shift))) && (
                 <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>Staggered 8am manager starts are grouped with the 7am AM team.</p>
               )}
-              {matesLoading ? <p className="mt-2 text-sm" style={{ color: "var(--text-muted)" }}>Finding teammates…</p> : shiftMates?.coworkers?.length ? <div className="mt-2 flex flex-wrap gap-2">{shiftMates.coworkers.map((agent) => <span key={agent.agent_initials} className="rounded-full border px-3 py-1.5 text-sm font-semibold" style={{ borderColor: "var(--badge-border)", color: "var(--app-text)" }}>{agent.agent_name}<span className="ml-2 text-xs font-normal" style={{ color: "var(--text-muted)" }}>{agent.shift}</span></span>)}</div> : <p className="mt-2 text-sm" style={{ color: "var(--text-muted)" }}>{selectedShift?.toLowerCase() === "off" ? "You’re off this day, so there are no shift teammates to show." : selectedShift ? "No other agents are listed on this same shift." : "No shift is listed for this date."}</p>}
+              {matesLoading ? <p className="mt-2 text-sm" style={{ color: "var(--text-muted)" }}>Finding teammates…</p> : shiftMates?.coworkers?.length ? <div className="mt-2 flex flex-wrap gap-2">{shiftMates.coworkers.map((agent) => <span key={agent.agent_initials} className="rounded-full border px-3 py-1.5 text-sm font-semibold" style={{ borderColor: "var(--badge-border)", color: "var(--app-text)" }}>{agent.agent_name}<span className="ml-2 text-xs font-normal" style={{ color: "var(--text-muted)" }}>{agent.shift}</span></span>)}</div> : !selectedShift || shiftTeam(selectedShift)==null ?
+                <p className="mt-2 text-sm text-[var(--text-muted)]">No working shift to check for this date.</p>
+              : shiftMates?.date===selectedDate && shiftMates.shift===selectedShift && shiftMates.coworkers?.length===0 ?
+                <p role="status" className="mt-2 rounded-lg border border-orange-500/60 bg-orange-500/10 p-3 text-sm font-semibold">
+                  <Icon name="warning" /> Solo shift · You’re the only agent scheduled on this shift.
+                </p>
+              : <p className="mt-2 text-sm">Unable to verify shift coverage.</p>}
             </div>
           </div>}
 
